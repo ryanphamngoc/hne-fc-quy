@@ -1,0 +1,94 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { fetchPublic, currentEmail } from "@/lib/data";
+import type { PublicSnapshot } from "@/lib/types";
+import { qOf, qShort, sum, today } from "@/lib/util";
+
+export type LedgerRow = { date: string; t: string; who: string; a: number; bal: number };
+
+type Toast = { msg: string; undo?: () => Promise<void> | void } | null;
+
+type Ctx = {
+  pub: PublicSnapshot | null;
+  error: string | null;
+  q: string;
+  setQ: (q: string) => void;
+  reload: () => Promise<void>;
+  balance: number;
+  ledger: LedgerRow[];
+  signedIn: boolean;
+  setSignedIn: (v: boolean) => void;
+  toast: (msg: string, undo?: () => Promise<void> | void) => void;
+};
+
+const FundCtx = createContext<Ctx | null>(null);
+export const useFund = () => {
+  const c = useContext(FundCtx);
+  if (!c) throw new Error("useFund must be inside FundProvider");
+  return c;
+};
+
+export function FundProvider({ children }: { children: ReactNode }) {
+  const [pub, setPub] = useState<PublicSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [q, setQ] = useState(() => qOf(today()));
+  const [signedIn, setSignedIn] = useState(false);
+  const [t, setT] = useState<Toast>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setPub(await fetchPublic());
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không tải được dữ liệu");
+    }
+  }, []);
+
+  useEffect(() => {
+    reload();
+    currentEmail().then((e) => setSignedIn(!!e));
+    const onFocus = () => reload();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [reload]);
+
+  const toast = useCallback((msg: string, undo?: () => Promise<void> | void) => {
+    setT({ msg, undo });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setT(null), undo ? 5000 : 2600);
+  }, []);
+
+  const { ledger, balance } = useMemo(() => {
+    if (!pub) return { ledger: [] as LedgerRow[], balance: 0 };
+    const name = (id: string) => pub.members.find((m) => m.id === id)?.name ?? "(đã xoá)";
+    const rows = [
+      ...pub.dues.map((d) => ({ date: d.date, t: "Đóng quỹ " + qShort(d.q), who: name(d.m), a: d.amt })),
+      ...pub.finesPaid.map((f) => ({ date: f.date, t: "Nộp phạt", who: name(f.m), a: f.amt })),
+      ...pub.expenses.map((e) => ({ date: e.date, t: e.cat, who: e.note || "", a: -e.amt })),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+    let run = Number(pub.settings.opening) || 0;
+    const ledger = rows.map((r) => ({ ...r, bal: (run += r.a) }));
+    return { ledger, balance: run };
+  }, [pub]);
+
+  const value: Ctx = { pub, error, q, setQ, reload, balance, ledger, signedIn, setSignedIn, toast };
+  return (
+    <FundCtx.Provider value={value}>
+      {children}
+      <div className={"toast" + (t ? " on" : "")} role="status" aria-live="polite">
+        <span>{t?.msg}</span>
+        {t?.undo && (
+          <button onClick={async () => { const u = t.undo; setT(null); await u?.(); }}>Hoàn tác</button>
+        )}
+      </div>
+    </FundCtx.Provider>
+  );
+}
+
+/* Các phép tính dùng chung */
+export const paidMap = (pub: PublicSnapshot, q: string) => new Map(pub.dues.filter((d) => d.q === q).map((d) => [d.m, d]));
+export const inQ = (pub: PublicSnapshot, q: string) =>
+  sum(pub.dues.filter((d) => d.q === q), (d) => d.amt) + sum(pub.finesPaid.filter((f) => qOf(f.date) === q), (f) => f.amt);
+export const outQ = (pub: PublicSnapshot, q: string) => sum(pub.expenses.filter((e) => qOf(e.date) === q), (e) => e.amt);
+export const activeMembers = (pub: PublicSnapshot) => pub.members.filter((m) => m.active);

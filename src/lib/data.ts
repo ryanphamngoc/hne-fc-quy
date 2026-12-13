@@ -1,0 +1,181 @@
+"use client";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type {
+  AdminData, AdminDue, AdminExpense, AdminFine, AdminMember, AdminSettings, MeSnapshot, PublicSnapshot,
+} from "./types";
+import { demoData } from "./demo";
+
+const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+/** Chế độ demo: chưa cấu hình Supabase → chạy bằng dữ liệu mẫu trong bộ nhớ (để xem thử giao diện). */
+export const isDemo = !URL_ || !KEY || process.env.NEXT_PUBLIC_DEMO === "1";
+
+let client: SupabaseClient | null = null;
+function sb() {
+  if (!client) client = createClient(URL_!, KEY!, { auth: { persistSession: true, autoRefreshToken: true } });
+  return client;
+}
+
+/* ------------------------- Bộ nhớ demo ------------------------- */
+let mem: AdminData | null = null;
+let demoAuthed = false;
+const demo = () => (mem ??= demoData());
+const uid = () => (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2));
+
+function toPublic(d: AdminData): PublicSnapshot {
+  const s = d.settings;
+  return {
+    settings: {
+      team: s.team, fee: s.fee, opening: s.opening, bankName: s.bank_name, bankNo: s.bank_no,
+      bankHolder: s.bank_holder, bankBin: s.bank_bin, categories: s.categories, fineTypes: s.fine_types,
+    },
+    members: [...d.members]
+      .sort((a, b) => (a.shirt_no ?? 999) - (b.shirt_no ?? 999) || a.name.localeCompare(b.name, "vi"))
+      .map((m) => ({ id: m.id, name: m.name, no: m.shirt_no, active: m.active })),
+    dues: d.dues.map((x) => ({ m: x.member_id, q: x.quarter, amt: x.amount, date: x.paid_on })),
+    finesPaid: d.fines.filter((f) => f.paid).map((f) => ({ m: f.member_id, amt: f.amount, date: f.paid_on ?? f.fined_on })),
+    expenses: [...d.expenses]
+      .sort((a, b) => b.spent_on.localeCompare(a.spent_on))
+      .map((e) => ({ id: e.id, date: e.spent_on, cat: e.category, amt: e.amount, note: e.note })),
+  };
+}
+
+function fail(error: { message: string } | null) {
+  if (error) throw new Error(error.message);
+}
+
+/* ------------------------- Đọc công khai ------------------------- */
+export async function fetchPublic(): Promise<PublicSnapshot> {
+  if (isDemo) return structuredClone(toPublic(demo()));
+  const { data, error } = await sb().rpc("public_snapshot");
+  fail(error);
+  return data as PublicSnapshot;
+}
+
+export async function fetchMe(token: string): Promise<MeSnapshot | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(token)) return null;
+  if (isDemo) {
+    const d = demo();
+    const m = d.members.find((x) => x.token === token);
+    if (!m) return null;
+    return structuredClone({
+      member: { id: m.id, name: m.name, no: m.shirt_no, active: m.active },
+      dues: d.dues.filter((x) => x.member_id === m.id).map((x) => ({ q: x.quarter, amt: x.amount, date: x.paid_on })).sort((a, b) => b.q.localeCompare(a.q)),
+      fines: d.fines.filter((f) => f.member_id === m.id).map((f) => ({ reason: f.reason, amt: f.amount, date: f.fined_on, paid: f.paid, paidDate: f.paid_on })),
+    });
+  }
+  const { data, error } = await sb().rpc("member_snapshot", { p_token: token });
+  fail(error);
+  return (data as MeSnapshot) ?? null;
+}
+
+/* ------------------------- Đăng nhập điều hành ------------------------- */
+export async function currentEmail(): Promise<string | null> {
+  if (isDemo) return demoAuthed ? "demo@hnefc.vn" : null;
+  const { data } = await sb().auth.getSession();
+  return data.session?.user.email ?? null;
+}
+export async function signIn(email: string, password: string) {
+  if (isDemo) { demoAuthed = true; return; }
+  const { error } = await sb().auth.signInWithPassword({ email, password });
+  fail(error);
+}
+export async function signOut() {
+  if (isDemo) { demoAuthed = false; return; }
+  await sb().auth.signOut();
+}
+export async function isAdmin(): Promise<boolean> {
+  if (isDemo) return demoAuthed;
+  const { data, error } = await sb().rpc("is_admin");
+  if (error) return false;
+  return !!data;
+}
+export async function changePassword(password: string) {
+  if (isDemo) return;
+  const { error } = await sb().auth.updateUser({ password });
+  fail(error);
+}
+
+/* ------------------------- Dữ liệu điều hành ------------------------- */
+export async function fetchAdmin(): Promise<AdminData> {
+  if (isDemo) return structuredClone(demo());
+  const c = sb();
+  const [s, m, du, f, e] = await Promise.all([
+    c.from("settings").select("*").eq("id", 1).single(),
+    c.from("members").select("id,name,shirt_no,active,token").order("shirt_no", { nullsFirst: false }),
+    c.from("dues").select("id,member_id,quarter,amount,paid_on"),
+    c.from("fines").select("id,member_id,reason,amount,fined_on,paid,paid_on").order("fined_on", { ascending: false }),
+    c.from("expenses").select("id,spent_on,category,amount,note").order("spent_on", { ascending: false }),
+  ]);
+  for (const r of [s, m, du, f, e]) fail(r.error);
+  return {
+    settings: s.data as AdminSettings,
+    members: m.data as AdminMember[],
+    dues: du.data as AdminDue[],
+    fines: f.data as AdminFine[],
+    expenses: e.data as AdminExpense[],
+  };
+}
+
+export const admin = {
+  async payDue(member_id: string, quarter: string, amount: number, paid_on: string) {
+    if (isDemo) { const d = demo(); d.dues = d.dues.filter((x) => !(x.member_id === member_id && x.quarter === quarter)); d.dues.push({ id: uid(), member_id, quarter, amount, paid_on }); return; }
+    fail((await sb().from("dues").upsert({ member_id, quarter, amount, paid_on }, { onConflict: "member_id,quarter" })).error);
+  },
+  async unpayDue(member_id: string, quarter: string) {
+    if (isDemo) { const d = demo(); d.dues = d.dues.filter((x) => !(x.member_id === member_id && x.quarter === quarter)); return; }
+    fail((await sb().from("dues").delete().eq("member_id", member_id).eq("quarter", quarter)).error);
+  },
+  async addFine(f: Omit<AdminFine, "id">) {
+    if (isDemo) { demo().fines.unshift({ ...f, id: uid() }); return; }
+    fail((await sb().from("fines").insert(f)).error);
+  },
+  async updateFine(id: string, patch: Partial<AdminFine>) {
+    if (isDemo) { const x = demo().fines.find((y) => y.id === id); if (x) Object.assign(x, patch); return; }
+    fail((await sb().from("fines").update(patch).eq("id", id)).error);
+  },
+  async deleteFine(id: string) {
+    if (isDemo) { const d = demo(); d.fines = d.fines.filter((x) => x.id !== id); return; }
+    fail((await sb().from("fines").delete().eq("id", id)).error);
+  },
+  async saveExpense(e: Omit<AdminExpense, "id"> & { id?: string }) {
+    if (isDemo) {
+      const d = demo();
+      if (e.id) { const x = d.expenses.find((y) => y.id === e.id); if (x) Object.assign(x, e); }
+      else d.expenses.unshift({ ...e, id: uid() });
+      return;
+    }
+    const c = sb().from("expenses");
+    if (e.id) { const { id, ...rest } = e; fail((await c.update(rest).eq("id", id)).error); }
+    else fail((await c.insert(e)).error);
+  },
+  async deleteExpense(id: string) {
+    if (isDemo) { const d = demo(); d.expenses = d.expenses.filter((x) => x.id !== id); return; }
+    fail((await sb().from("expenses").delete().eq("id", id)).error);
+  },
+  async saveMember(m: { id?: string; name: string; shirt_no: number | null; active?: boolean }) {
+    if (isDemo) {
+      const d = demo();
+      if (m.id) { const x = d.members.find((y) => y.id === m.id); if (x) Object.assign(x, m); }
+      else d.members.push({ id: uid(), token: uid(), active: true, ...m } as AdminMember);
+      return;
+    }
+    const c = sb().from("members");
+    if (m.id) { const { id, ...rest } = m; fail((await c.update(rest).eq("id", id)).error); }
+    else fail((await c.insert({ name: m.name, shirt_no: m.shirt_no })).error);
+  },
+  async deleteMember(id: string) {
+    if (isDemo) { const d = demo(); d.members = d.members.filter((x) => x.id !== id); return; }
+    fail((await sb().from("members").delete().eq("id", id)).error);
+  },
+  async resetToken(id: string) {
+    const token = uid();
+    if (isDemo) { const x = demo().members.find((y) => y.id === id); if (x) x.token = token; return; }
+    fail((await sb().from("members").update({ token }).eq("id", id)).error);
+  },
+  async saveSettings(s: AdminSettings) {
+    if (isDemo) { demo().settings = s; return; }
+    fail((await sb().from("settings").update({ ...s, updated_at: new Date().toISOString() }).eq("id", 1)).error);
+  },
+};
