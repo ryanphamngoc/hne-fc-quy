@@ -166,7 +166,8 @@ function BankTab({ d, q, run }: P) {
         <div className="ch"><I n="bank" /><h3>Tự động ghi nhận chuyển khoản</h3>
           <button className={"btn sm sp " + (cfg.enabled ? "g" : "y")} onClick={() => run(() => admin.bankEnable(!cfg.enabled), cfg.enabled ? "Đã tắt tự động ghi nhận" : "Đã bật tự động ghi nhận")}>{cfg.enabled ? "Tắt" : "Bật"}</button></div>
         <div className="kv"><span>Trạng thái</span><b>{cfg.enabled ? <span className="pill ok"><I n="check" />Đang bật</span> : <span className="pill wait">Đang tắt</span>}</b></div>
-        <div className="kv"><span>Mã trên QR cá nhân</span><b>{sample ? `${payCode(sample.shirt_no, q)} (${sample.name})` : "HNE<số áo> Q1 27"}</b></div>
+        <div className="kv"><span>Nội dung CK trên QR riêng</span><b>{`HNE<số áo> Q${q.slice(-1)} ${q.slice(2, 4)}`}</b></div>
+        <p className="hint" style={{ margin: "6px 0 0" }}>Mỗi người một mã theo số áo, VD áo số {sample?.shirt_no ?? 4}: <b>{payCode(sample?.shirt_no ?? 4, q)}</b>. Chỉ nộp phạt: <b>{payCode(sample?.shirt_no ?? 4, null)}</b>.</p>
         <p className="hint" style={{ margin: "8px 0 0" }}>Tiền về đúng mã: ghi quỹ quý (đủ {fk(d.settings.fee)}) rồi trừ phạt cũ nhất. Không đọc được mã hoặc thiếu tiền: nằm ở danh sách bên dưới để gán tay.</p>
         <details className="setup">
           <summary>Cách nối SePay (làm 1 lần)</summary>
