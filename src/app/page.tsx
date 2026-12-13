@@ -9,16 +9,18 @@ import { I, Jersey } from "@/components/icons";
 import { fetchMe, isDemo } from "@/lib/data";
 import { useRefraction } from "@/components/liquid";
 import type { MeSnapshot } from "@/lib/types";
-import { collectQ, dm, fk, fmt, payCode, qLabel, qOf, qShift, qShort, sum, today, TOKEN_KEY } from "@/lib/util";
+import { dm, fk, fmt, payCode, qOf, qShift, qShort, sum, today, TOKEN_KEY } from "@/lib/util";
 
 /** Bố cục Tổng quan
  *  Phone (1 cột, theo thứ tự cần biết):  Số dư → Khoản của tôi → Chi gần đây → Tiến độ quỹ → Đóng quỹ → Thu chi năm → Tổng kết năm
  *  Desktop (2 cột): trái = tiền đi đâu (chi gần đây, thu chi năm, tổng kết); phải = việc cần làm (tiến độ, đóng quỹ)
  */
 export default function Overview() {
-  const { pub, q, balance, dueQ, setDueQ } = useFund();
+  const { pub, q, balance, dueQ } = useFund();
   const [me, setMe] = useState<{ token: string; data: MeSnapshot } | null>(null);
   const [showBank, setShowBank] = useState(false);
+  // Quý đang xem trong khối "Thu quỹ" — chỉ để xem lại, không đổi quý đang thu của cả trang
+  const [viewQ, setViewQ] = useState<string | null>(null);
   const balRef = useRef<HTMLSpanElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   useRefraction(heroRef, { radius: 30, strength: 36, blur: 14 }, !!pub);
@@ -43,9 +45,15 @@ export default function Overview() {
   const act = activeMembers(pub);
   const pm = paidMap(pub, dueQ);
   const paid = act.filter((m) => pm.has(m.id));
+  const vq = viewQ ?? dueQ;
+  const vpm = paidMap(pub, vq);
+  // người đóng sớm nhất lên đầu
+  const vpaid = act.filter((m) => vpm.has(m.id))
+    .sort((a, b) => (vpm.get(a.id)!.date || "").localeCompare(vpm.get(b.id)!.date || "") || a.name.localeCompare(b.name, "vi"));
   const target = act.length * (Number(s.fee) || 0);
-  const got = sum([...pm.values()], (d) => d.amt);
+  const got = sum([...vpm.values()], (d) => d.amt);
   const pct = target ? Math.min(100, (got / target) * 100) : 0;
+  const vState = vq === dueQ ? (dueQ === qOf(today()) ? "Đang thu quỹ quý này." : `Đang thu trước cho quý ${dueQ.slice(-1)}/${dueQ.slice(0, 4)}.`) : vq < dueQ ? "Quý đã qua · chỉ để xem lại." : "Chưa đến kỳ thu.";
 
   const rows = [4, 3, 2, 1].map((n) => `${year}-Q${n}`).map((x) => ({ q: x, t: inQ(pub, x), c: outQ(pub, x) }));
   const mx = Math.max(1, ...rows.map((r) => Math.max(r.t, r.c)));
@@ -108,14 +116,14 @@ export default function Overview() {
 
       {/* 2a. Tiến độ quỹ */}
       <div className="card a-prog" id="tien-do">
-        <div className="ch"><I n="heart" /><h3>Thu quỹ {qLabel(dueQ)}</h3>
-          <div className="qsw mini sp"><button onClick={() => setDueQ(qShift(dueQ, -1))} aria-label="Quý trước"><I n="chev" className="l" /></button><button onClick={() => setDueQ(qShift(dueQ, 1))} aria-label="Quý sau"><I n="chev" /></button></div></div>
-        {dueQ === collectQ() && <p className="hint" style={{ margin: "-4px 0 10px" }}>{dueQ === qOf(today()) ? "Đang thu quỹ quý này." : `Đang thu trước quỹ ${qLabel(dueQ)}.`}</p>}
+        <div className="ch"><I n="heart" /><h3>Thu quỹ Q{vq.slice(-1)}/{vq.slice(0, 4)}</h3>
+          <div className="qsw mini sp"><button onClick={() => setViewQ(qShift(vq, -1))} aria-label="Xem quý trước"><I n="chev" className="l" /></button><button onClick={() => setViewQ(qShift(vq, 1))} aria-label="Xem quý sau"><I n="chev" /></button></div></div>
+        <p className="hint vstate" style={{ margin: "-4px 0 10px" }}>{vState}{vq !== dueQ && <> <button type="button" className="linkbtn" onClick={() => setViewQ(null)}>Về quý đang thu</button></>}</p>
         <div className="due">{fmt(got)}</div>
         <div className="hint">trên mục tiêu {fmt(target)} · {fk(s.fee)}/người</div>
         <div className="prog"><i style={{ width: `${pct}%` }} /></div>
-        <div className="hint">{paid.length ? `Cảm ơn ${paid.length}/${act.length} anh em đã đóng quỹ:` : "Chưa có ai đóng quỹ quý này."}</div>
-        <div className="namechips">{paid.map((m) => <span className="nc" key={m.id}>{m.name}</span>)}</div>
+        <div className="hint">{vpaid.length ? `Cảm ơn ${vpaid.length}/${act.length} anh em đã đóng quỹ:` : vq > dueQ ? "Chưa mở thu quý này." : "Chưa có ai đóng quỹ quý này."}</div>
+        <div className="namechips">{vpaid.map((m) => <span className="nc" key={m.id} title={`Đóng ${dm(vpm.get(m.id)!.date)}`}>{m.name}</span>)}</div>
       </div>
 
       {/* 2b. Đóng quỹ cho đội — QR gập lại để trang ngắn trên điện thoại */}

@@ -76,10 +76,9 @@ function Header() {
     <header className="hero">
       <div className="wrap">
         <div className="bar1">
-          <span className="icon"><Ball className="crest" /></span>
           <div>
             <h1>{s?.team ?? "HNE FC"}</h1>
-            <p className="tag">Hanoi E-commerce Football Club · Est. 2019</p>
+            <p className="tag">Hanoi E-commerce Football Club <span className="nw">· Est. 2019</span></p>
           </div>
           <div className="qsw">
             <button onClick={() => setQ(qShift(q, -1))} aria-label="Quý trước"><I n="chev" className="l" /></button>
