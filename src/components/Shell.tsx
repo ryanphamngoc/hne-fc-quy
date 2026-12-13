@@ -54,7 +54,7 @@ function Header() {
           <span className="icon"><Ball className="crest" /></span>
           <div>
             <h1>{s?.team ?? "HNE FC"}</h1>
-            <p className="tag">Hanoi Ecom FC · Est. 2019</p>
+            <p className="tag">Hanoi E-commerce Football Club · Est. 2019</p>
           </div>
           <div className="qsw">
             <button onClick={() => setQ(qShift(q, -1))} aria-label="Quý trước"><I n="chev" className="l" /></button>
@@ -92,7 +92,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <main className="wrap">{children}</main>
       <footer className="foot" aria-label="Chân trang">
         <div className="fb1"><Ball /><b>{pub?.settings.team ?? "HNE FC"}</b></div>
-        <p>Hanoi Ecom FC · Est. 2019</p>
+        <p>Hanoi E-commerce Football Club · Est. 2019</p>
         <nav className="fl" aria-label="Liên kết nhanh">
           {NAV.map((it) => <Link key={it.href} href={it.href}>{it.label}</Link>)}
           <Link href="/quan-ly">{signedIn ? "Quản lý" : "Đăng nhập điều hành"}</Link>

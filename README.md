@@ -1,6 +1,6 @@
 # HNE FC · Quỹ đội
 
-Web quỹ đội bóng **HNE FC (Hanoi Ecom FC · Est. 2019)**. Cả đội xem được mà không cần đăng nhập. Chỉ thủ quỹ được ghi.
+Web quỹ đội bóng **HNE FC (Hanoi E-commerce Football Club · Est. 2019)**. Cả đội xem được mà không cần đăng nhập. Chỉ thủ quỹ được ghi.
 
 - **Công nghệ:** Next.js 16 + TypeScript · Supabase (Postgres + Auth) · deploy trên Vercel · code để trên GitHub
 - **Chi phí:** 0đ. Dùng gói Free của Supabase, gói Hobby của Vercel và GitHub free.
