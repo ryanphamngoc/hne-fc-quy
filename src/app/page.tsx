@@ -42,7 +42,7 @@ export default function Overview() {
   const got = sum([...pm.values()], (d) => d.amt);
   const pct = target ? Math.min(100, (got / target) * 100) : 0;
 
-  const rows = [1, 2, 3, 4].map((n) => `${year}-Q${n}`).map((x) => ({ q: x, t: inQ(pub, x), c: outQ(pub, x) }));
+  const rows = [4, 3, 2, 1].map((n) => `${year}-Q${n}`).map((x) => ({ q: x, t: inQ(pub, x), c: outQ(pub, x) }));
   const mx = Math.max(1, ...rows.map((r) => Math.max(r.t, r.c)));
   const inYear = (d: string) => d.slice(0, 4) === year;
   const duesY = sum(pub.dues.filter((d) => d.q.startsWith(year)), (d) => d.amt);
