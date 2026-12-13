@@ -1,7 +1,7 @@
 "use client";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
-  AdminData, AdminDue, AdminExpense, AdminFine, AdminMember, AdminSettings, MeSnapshot, PublicSnapshot,
+  AdminData, AdminDue, AdminExpense, AdminFine, AdminMember, AdminSettings, BankConfig, BankTxn, MeSnapshot, PublicSnapshot,
 } from "./types";
 import { demoData } from "./demo";
 
@@ -28,7 +28,7 @@ function toPublic(d: AdminData): PublicSnapshot {
   return {
     settings: {
       team: s.team, fee: s.fee, opening: s.opening, bankName: s.bank_name, bankNo: s.bank_no,
-      bankHolder: s.bank_holder, bankBin: s.bank_bin, categories: s.categories, fineTypes: s.fine_types,
+      bankHolder: s.bank_holder, bankBin: s.bank_bin, categories: s.categories, fineTypes: s.fine_types, autoBank: !!d.bank.cfg?.enabled,
     },
     members: [...d.members]
       .sort((a, b) => (a.shirt_no ?? 999) - (b.shirt_no ?? 999) || a.name.localeCompare(b.name, "vi"))
@@ -101,12 +101,14 @@ export async function changePassword(password: string) {
 export async function fetchAdmin(): Promise<AdminData> {
   if (isDemo) return structuredClone(demo());
   const c = sb();
-  const [s, m, du, f, e] = await Promise.all([
+  const [s, m, du, f, e, bc, bt] = await Promise.all([
     c.from("settings").select("*").eq("id", 1).single(),
     c.from("members").select("id,name,shirt_no,shirt_size,active,token").order("shirt_no", { nullsFirst: false }),
     c.from("dues").select("id,member_id,quarter,amount,paid_on"),
     c.from("fines").select("id,member_id,reason,amount,fined_on,paid,paid_on").order("fined_on", { ascending: false }),
     c.from("expenses").select("id,spent_on,category,amount,note,bills").order("spent_on", { ascending: false }),
+    c.from("bank_config").select("enabled,webhook_key").eq("id", 1).maybeSingle(),
+    c.from("bank_txns").select("id,ext_id,amount,content,txn_at,status,member_id,quarter,applied,leftover,note").order("created_at", { ascending: false }).limit(80),
   ]);
   for (const r of [s, m, du, f, e]) fail(r.error);
   return {
@@ -115,6 +117,8 @@ export async function fetchAdmin(): Promise<AdminData> {
     dues: du.data as AdminDue[],
     fines: f.data as AdminFine[],
     expenses: e.data as AdminExpense[],
+    // bảng chuyển khoản có thể chưa tạo (chưa chạy bank.sql) → không làm hỏng trang
+    bank: { cfg: bc.error ? null : (bc.data as BankConfig | null), txns: bt.error ? [] : (bt.data as BankTxn[]) },
   };
 }
 
@@ -161,7 +165,28 @@ export async function removeBills(paths: string[]) {
   await sb().storage.from(BUCKET).remove(ps);
 }
 
+const newKey = () => (uid() + uid()).replace(/-/g, "");
+
 export const admin = {
+  async bankAssign(id: number, member_id: string, quarter: string | null) {
+    if (isDemo) { const t = demo().bank.txns.find((x) => x.id === id); if (t) { t.status = "matched"; t.member_id = member_id; t.quarter = quarter; } return; }
+    const { data, error } = await sb().rpc("bank_assign", { p_id: id, p_member: member_id, p_quarter: quarter ?? "" });
+    fail(error);
+    const r = data as { ok: boolean; reason?: string };
+    if (!r.ok) throw new Error(r.reason === "already" ? "Giao dịch đã được ghi trước đó" : r.reason === "nothing" ? "Không có khoản nào để ghi cho người này" : r.reason || "Không ghi được");
+  },
+  async bankSetStatus(id: number, status: "ignored" | "unmatched") {
+    if (isDemo) { const t = demo().bank.txns.find((x) => x.id === id); if (t) t.status = status; return; }
+    fail((await sb().from("bank_txns").update({ status }).eq("id", id)).error);
+  },
+  async bankEnable(enabled: boolean) {
+    if (isDemo) { const d = demo(); d.bank.cfg = { ...(d.bank.cfg ?? { webhook_key: newKey() }), enabled }; return; }
+    fail((await sb().from("bank_config").update({ enabled, updated_at: new Date().toISOString() }).eq("id", 1)).error);
+  },
+  async bankRotateKey() {
+    if (isDemo) { const d = demo(); d.bank.cfg = { enabled: d.bank.cfg?.enabled ?? false, webhook_key: newKey() }; return; }
+    fail((await sb().from("bank_config").update({ webhook_key: newKey(), updated_at: new Date().toISOString() }).eq("id", 1)).error);
+  },
   async payDue(member_id: string, quarter: string, amount: number, paid_on: string) {
     if (isDemo) { const d = demo(); d.dues = d.dues.filter((x) => !(x.member_id === member_id && x.quarter === quarter)); d.dues.push({ id: uid(), member_id, quarter, amount, paid_on }); return; }
     fail((await sb().from("dues").upsert({ member_id, quarter, amount, paid_on }, { onConflict: "member_id,quarter" })).error);

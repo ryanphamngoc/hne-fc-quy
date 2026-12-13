@@ -367,3 +367,24 @@ button.row:active{transform:scale(.985)}
 .badd{aspect-ratio:1;border-radius:14px;border:1.5px dashed var(--line,rgba(0,0,0,.22));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:13px;font-weight:600}
 .badd svg{width:22px;height:22px;opacity:.7}
 svg.l{transform:scaleX(-1)}
+
+/* ---------- Tự động ghi nhận chuyển khoản ---------- */
+.autonote{align-items:flex-start}
+.live{flex:none;width:10px;height:10px;margin:5px 2px 0;border-radius:50%;background:var(--grass,#1f8a42);opacity:.5}
+.live.on{opacity:1;animation:livep 1.6s ease-out infinite}
+@keyframes livep{0%{box-shadow:0 0 0 0 rgba(31,138,66,.55)}100%{box-shadow:0 0 0 9px rgba(31,138,66,0)}}
+@media (prefers-reduced-motion:reduce){.live.on{animation:none}}
+.txn .who small{white-space:normal}
+.txn .code{font:600 12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.75;word-break:break-all}
+.keybox{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.05);font:600 13px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+.keybox span{flex:1;min-width:0}
+.steps{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}
+.pill.bad{background:rgba(220,60,60,.12);color:#b23030}
+.chip .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#d9412f;color:#fff;font:700 11px/1 inherit}
+.card.banner{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;border:1px solid rgba(217,65,47,.35)}
+.card.banner>svg{width:22px;height:22px;flex:none}
+.card.banner span{flex:1;display:flex;flex-direction:column;gap:2px}
+.card.banner small{opacity:.7;font-size:13px}
+details.setup{margin-top:12px;border-top:1px solid var(--line,rgba(0,0,0,.1));padding-top:10px}
+details.setup summary{cursor:pointer;font-weight:600;font-size:14.5px;padding:4px 0}
+details.setup .btn{margin-top:10px}

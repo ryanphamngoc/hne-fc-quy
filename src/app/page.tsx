@@ -8,7 +8,7 @@ import { I, Jersey } from "@/components/icons";
 import { fetchMe, isDemo } from "@/lib/data";
 import { useRefraction } from "@/components/liquid";
 import type { MeSnapshot } from "@/lib/types";
-import { collectQ, dm, fk, fmt, qLabel, qOf, qShift, qShort, sum, today, TOKEN_KEY } from "@/lib/util";
+import { collectQ, dm, fk, fmt, payCode, qLabel, qOf, qShift, qShort, sum, today, TOKEN_KEY } from "@/lib/util";
 
 /** Bố cục Tổng quan
  *  Phone (1 cột, theo thứ tự cần biết):  Số dư → Khoản của tôi → Chi gần đây → Tiến độ quỹ → Đóng quỹ → Thu chi năm → Tổng kết năm
@@ -121,9 +121,10 @@ export default function Overview() {
       <div className="card a-pay">
         <div className="ch"><I n="bank" /><h3>Đóng quỹ cho đội</h3>
           <button className="btn g sm sp" onClick={() => setShowBank((v) => !v)} aria-expanded={showBank}>{showBank ? "Thu gọn" : "Hiện QR"}</button></div>
-        {showBank ? <BankCard s={s} content={`HNE ${qShort(dueQ)}`} /> : (
+        {showBank ? <BankCard s={s} {...(me && myDue ? { amount: myDue, content: payCode(me.data.member.no, myPaid || !me.data.member.active ? null : dueQ) ?? `HNE ${qShort(dueQ)}` } : { content: `HNE ${qShort(dueQ)}` })} /> : (
           <div className="kv"><span>{s.bankName || "Ngân hàng"}</span><b>{s.bankNo || "Chưa cập nhật"}</b></div>
         )}
+        {showBank && s.autoBank && <p className="priv autonote"><span className="live on" aria-hidden="true" /><span>{me && myDue ? <>QR đã điền sẵn số tiền và mã của <b>{me.data.member.name}</b>. Giữ nguyên nội dung để hệ thống tự ghi nhận.</> : <>Muốn được ghi nhận tự động: dùng QR ở trang riêng của bạn (nội dung có dạng <b>HNE&lt;số áo&gt; Q1 27</b>).</>}</span></p>}
         <p className="priv"><I n="user" /><span>{me ? <>Số tiền của riêng bạn và QR điền sẵn ở <Link href={`/me/${me.token}`} style={{ color: "inherit", fontWeight: 600 }}>trang của bạn</Link>.</> : <>Mỗi người có link riêng do thủ quỹ gửi để xem đúng số tiền cần đóng. Xem ở tab <Link href="/cua-toi" style={{ color: "inherit", fontWeight: 600 }}>Của tôi</Link>.</>}</span></p>
       </div>
 

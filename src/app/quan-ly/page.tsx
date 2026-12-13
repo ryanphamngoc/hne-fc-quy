@@ -5,11 +5,11 @@ import Sheet from "@/components/Sheet";
 import BillBtn from "@/components/Bill";
 import { I, Jersey } from "@/components/icons";
 import { admin, billUrl, removeBills, uploadBill, changePassword, currentEmail, fetchAdmin, isAdmin, isDemo, signIn, signOut } from "@/lib/data";
-import { SIZES, type AdminData, type AdminExpense, type AdminMember, type AdminSettings } from "@/lib/types";
-import { collectQ, dm, fineColor, fk, fmt, norm, qLabel, qShift, qShort, sum, today } from "@/lib/util";
+import { SIZES, type AdminData, type AdminExpense, type AdminMember, type AdminSettings, type BankTxn } from "@/lib/types";
+import { collectQ, dm, fineColor, fk, fmt, norm, payCode, qLabel, qOf, qShift, qShort, sum, today } from "@/lib/util";
 
-type Tab = "thu" | "phat" | "chi" | "tv" | "nhac" | "cd";
-const TABS: [Tab, string][] = [["thu", "Thu quỹ"], ["phat", "Phạt"], ["chi", "Khoản chi"], ["tv", "Thành viên"], ["nhac", "Nhắc nhở"], ["cd", "Cài đặt"]];
+type Tab = "thu" | "ck" | "phat" | "chi" | "tv" | "nhac" | "cd";
+const TABS: [Tab, string][] = [["thu", "Thu quỹ"], ["ck", "Chuyển khoản"], ["phat", "Phạt"], ["chi", "Khoản chi"], ["tv", "Thành viên"], ["nhac", "Nhắc nhở"], ["cd", "Cài đặt"]];
 
 /** Nút cần bấm 2 lần để xác nhận (xoá, huỷ…). */
 function Confirm({ children, onConfirm, ask = "Bấm lại để xác nhận", className = "btn g sm" }: { children: ReactNode; onConfirm: () => void; ask?: string; className?: string }) {
@@ -102,6 +102,7 @@ function Console({ email, onSignOut }: { email: string; onSignOut: () => void })
 
   const p = { d, q, run };
   const pd = { d, q: dueQ, run };
+  const pendingTx = d.bank.txns.filter((t) => t.status === "unmatched").length;
   return (
     <section className="panel on">
       <div className="ph">
@@ -109,9 +110,11 @@ function Console({ email, onSignOut }: { email: string; onSignOut: () => void })
         <div className="tools" style={{ margin: 0 }}><span className="badge"><I n="lock" />Điều hành</span><PasswordBtn /><button className="btn g sm" onClick={onSignOut}><I n="logout" />Đăng xuất</button></div>
       </div>
       <div className="chips wr" role="tablist" aria-label="Công cụ quản lý">
-        {TABS.map(([k, l]) => <button key={k} className="chip" role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+        {TABS.map(([k, l]) => <button key={k} className="chip" role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}{k === "ck" && pendingTx ? <span className="cnt">{pendingTx}</span> : null}</button>)}
       </div>
+      {tab === "thu" && pendingTx > 0 && <button className="card banner" onClick={() => setTab("ck")}><I n="bank" /><span><b>{pendingTx} chuyển khoản chưa khớp</b><small>Không đọc được mã hoặc thiếu tiền, bấm để gán tay.</small></span><I n="chev" /></button>}
       {tab === "thu" && <Dues {...pd} />}
+      {tab === "ck" && <BankTab {...pd} />}
       {tab === "phat" && <Fines {...p} />}
       {tab === "chi" && <Expenses {...p} />}
       {tab === "tv" && <Members {...p} />}
@@ -139,6 +142,104 @@ function PasswordBtn() {
         </form>
       </Sheet>
     </>
+  );
+}
+
+/* ---------------- Chuyển khoản (tự động ghi nhận qua SePay) ---------------- */
+const txTime = (t: BankTxn) => (t.txn_at ? new Date(t.txn_at).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+function BankTab({ d, q, run }: P) {
+  const { toast } = useFund();
+  const [f, setF] = useState<"todo" | "all">("todo");
+  const [asg, setAsg] = useState<BankTxn | null>(null);
+  const [showKey, setShowKey] = useState(false);
+  const cfg = d.bank.cfg;
+  const todo = d.bank.txns.filter((t) => t.status === "unmatched");
+  const list = f === "todo" ? todo : d.bank.txns;
+  const hook = typeof window !== "undefined" ? `${window.location.origin}/api/sepay` : "/api/sepay";
+  const copy = async (t: string, msg: string) => { try { await navigator.clipboard.writeText(t); toast(msg); } catch { toast("Không copy được"); } };
+  const sample = activeOf(d).find((m) => m.shirt_no != null);
+
+  if (!cfg) return <div className="card"><p className="hint">Chưa tạo bảng chuyển khoản trên Supabase (chạy file <b>supabase/bank.sql</b>).</p></div>;
+  return (
+    <>
+      <div className="card">
+        <div className="ch"><I n="bank" /><h3>Tự động ghi nhận chuyển khoản</h3>
+          <button className={"btn sm sp " + (cfg.enabled ? "g" : "y")} onClick={() => run(() => admin.bankEnable(!cfg.enabled), cfg.enabled ? "Đã tắt tự động ghi nhận" : "Đã bật tự động ghi nhận")}>{cfg.enabled ? "Tắt" : "Bật"}</button></div>
+        <div className="kv"><span>Trạng thái</span><b>{cfg.enabled ? <span className="pill ok"><I n="check" />Đang bật</span> : <span className="pill wait">Đang tắt</span>}</b></div>
+        <div className="kv"><span>Mã trên QR cá nhân</span><b>{sample ? `${payCode(sample.shirt_no, q)} (${sample.name})` : "HNE<số áo> Q1 27"}</b></div>
+        <p className="hint" style={{ margin: "8px 0 0" }}>Tiền về đúng mã: ghi quỹ quý (đủ {fk(d.settings.fee)}) rồi trừ phạt cũ nhất. Không đọc được mã hoặc thiếu tiền: nằm ở danh sách bên dưới để gán tay.</p>
+        <details className="setup">
+          <summary>Cách nối SePay (làm 1 lần)</summary>
+          <ol className="steps">
+            <li>Đăng ký <b>my.sepay.vn</b> (gói Free: 50 giao dịch/tháng), liên kết đúng tài khoản nhận quỹ <b>{d.settings.bank_no || "(chưa nhập ở Cài đặt)"}</b>.</li>
+            <li>Vào <b>Tích hợp WebHooks → Thêm webhooks</b>: Bắn khi <b>Có tiền vào</b>, URL như dưới, <b>Kiểu chứng thực: API Key</b>, dán khoá bên dưới.</li>
+            <li>Bấm <b>Bật</b> ở trên. Thử chuyển 1 khoản nhỏ với nội dung <b>{sample ? payCode(sample.shirt_no, null) : "HNE11 PHAT"}</b> để kiểm tra.</li>
+          </ol>
+          <div className="f" style={{ marginTop: 10 }}>URL webhook<div className="keybox"><span>{hook}</span><button type="button" className="btn g sm" onClick={() => copy(hook, "Đã copy URL")}><I n="copy" />Copy</button></div></div>
+          <div className="f" style={{ marginTop: 8 }}>Khoá webhook (API Key)<div className="keybox"><span>{showKey ? cfg.webhook_key : "•".repeat(24)}</span>
+            <button type="button" className="btn g sm" onClick={() => setShowKey((v) => !v)}>{showKey ? "Ẩn" : "Hiện"}</button>
+            <button type="button" className="btn g sm" onClick={() => copy(cfg.webhook_key, "Đã copy khoá, dán vào SePay")}><I n="copy" />Copy</button></div></div>
+          <Confirm onConfirm={() => run(() => admin.bankRotateKey(), "Đã tạo khoá mới, nhớ cập nhật trong SePay")} ask="Khoá cũ sẽ ngừng chạy. Bấm lại">Tạo khoá mới</Confirm>
+        </details>
+      </div>
+      <div className="tools">
+        <div className="chips">
+          <button className="chip" aria-pressed={f === "todo"} onClick={() => setF("todo")}>Chưa khớp{todo.length ? ` · ${todo.length}` : ""}</button>
+          <button className="chip" aria-pressed={f === "all"} onClick={() => setF("all")}>Tất cả</button>
+        </div>
+      </div>
+      <div className="list">
+        {list.length ? list.map((t) => {
+          const who = t.member_id ? nameOf(d, t.member_id) : "";
+          const done = t.applied.map((a) => a.type === "due" ? `quỹ ${qShort(a.q!)}` : `phạt ${a.reason}`).join(", ");
+          return (
+            <div className="row txn" key={t.id}>
+              <span className={"lg " + (t.status === "matched" ? "in" : "out")} aria-hidden="true">{t.status === "matched" ? "✓" : t.status === "ignored" ? "–" : "?"}</span>
+              <span className="who"><b>{fmt(t.amount)}{who ? ` · ${who}` : ""}</b>
+                <small>{txTime(t)} · {t.status === "matched" ? `Đã ghi ${done}${t.leftover ? ` · dư ${fmt(t.leftover)}` : ""}` : t.status === "ignored" ? "Đã bỏ qua" : t.note || "Chưa khớp"}</small>
+                <small className="code">{t.content}</small></span>
+              {t.status !== "matched" && <span className="acts">
+                {t.status === "unmatched" && <button className="btn y sm" onClick={() => setAsg(t)}>Gán</button>}
+                <button className="btn g sm" onClick={() => run(() => admin.bankSetStatus(t.id, t.status === "ignored" ? "unmatched" : "ignored"), t.status === "ignored" ? "Đã khôi phục" : "Đã bỏ qua")}>{t.status === "ignored" ? "Khôi phục" : "Bỏ qua"}</button>
+              </span>}
+            </div>
+          );
+        }) : <div className="empty">{f === "todo" ? (cfg.enabled ? "Không có chuyển khoản nào cần xử lý." : "Chưa bật tự động ghi nhận.") : "Chưa có giao dịch nào từ SePay."}</div>}
+      </div>
+      <Sheet title={asg ? `Gán ${fmt(asg.amount)}` : ""} open={!!asg} onClose={() => setAsg(null)}>
+        {asg && <AssignForm d={d} t={asg} q={q} onDone={async (mid, qq) => { if (await run(() => admin.bankAssign(asg.id, mid, qq), `Đã ghi cho ${nameOf(d, mid)}`)) setAsg(null); }} />}
+      </Sheet>
+    </>
+  );
+}
+function AssignForm({ d, t, q, onDone }: { d: AdminData; t: BankTxn; q: string; onDone: (member: string, quarter: string | null) => void }) {
+  const ms = activeOf(d);
+  const [mid, setMid] = useState(t.member_id ?? "");
+  const [kind, setKind] = useState<"due" | "fine">(t.amount >= d.settings.fee ? "due" : "fine");
+  const [qq, setQq] = useState(t.quarter ?? q);
+  const owe = sum(d.fines.filter((x) => x.member_id === mid && !x.paid), (x) => x.amount);
+  const paid = d.dues.some((x) => x.member_id === mid && x.quarter === qq);
+  return (
+    <form className="sform" onSubmit={(e) => { e.preventDefault(); if (mid) onDone(mid, kind === "due" ? qq : null); }}>
+      <p className="hint" style={{ margin: 0 }}>Nội dung: <b>{t.content || "(trống)"}</b> · {txTime(t)}</p>
+      <label className="f">Thành viên<select required value={mid} onChange={(e) => setMid(e.target.value)}>
+        <option value="">Chọn người chuyển…</option>
+        {ms.map((m) => <option key={m.id} value={m.id}>{m.shirt_no != null ? `${m.shirt_no} · ` : ""}{m.name}</option>)}
+      </select></label>
+      <div className="f">Ghi vào<div className="pick">
+        <button type="button" className="pk" aria-pressed={kind === "due"} onClick={() => setKind("due")}>Quỹ quý + phạt</button>
+        <button type="button" className="pk" aria-pressed={kind === "fine"} onClick={() => setKind("fine")}>Chỉ nộp phạt</button>
+      </div></div>
+      {kind === "due" && <div className="f">Quý<div className="qsw mini" style={{ justifyContent: "flex-start" }}>
+        <button type="button" onClick={() => setQq(qShift(qq, -1))} aria-label="Quý trước"><I n="chev" className="l" /></button>
+        <b style={{ padding: "0 10px" }}>{qLabel(qq)}</b>
+        <button type="button" onClick={() => setQq(qShift(qq, 1))} aria-label="Quý sau"><I n="chev" /></button></div></div>}
+      {mid && <p className="hint" style={{ margin: 0 }}>
+        {kind === "due" ? (paid ? `${nameOf(d, mid)} đã đóng ${qShort(qq)}, tiền sẽ trừ vào phạt. ` : t.amount < d.settings.fee ? `Chưa đủ ${fmt(d.settings.fee)} cho quỹ quý. ` : `Ghi quỹ ${qShort(qq)} ${fmt(d.settings.fee)}. `) : ""}
+        {owe ? `Phạt chờ nộp: ${fmt(owe)}.` : "Không có phạt chờ nộp."}</p>}
+      <button className="btn y" disabled={!mid}>Ghi nhận</button>
+      <p className="hint" style={{ margin: 0 }}>Muốn ghi số tiền khác (đóng một phần…), bấm “Bỏ qua” rồi ghi tay ở tab Thu quỹ/Phạt.</p>
+    </form>
   );
 }
 

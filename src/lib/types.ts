@@ -10,6 +10,8 @@ export type Settings = {
   bankBin?: string | null;
   categories: string[];
   fineTypes?: FineType[];
+  /** Đã bật tự động ghi nhận chuyển khoản (SePay) */
+  autoBank?: boolean;
 };
 
 export type PublicMember = { id: string; name: string; no: number | null; size?: string | null; active: boolean };
@@ -47,4 +49,11 @@ export type AdminData = {
   dues: AdminDue[];
   fines: AdminFine[];
   expenses: AdminExpense[];
+  bank: { cfg: BankConfig | null; txns: BankTxn[] };
+};
+export type BankConfig = { enabled: boolean; webhook_key: string };
+export type BankApplied = { type: "due" | "fine"; q?: string; reason?: string; amt: number };
+export type BankTxn = {
+  id: number; ext_id: string; amount: number; content: string; txn_at: string | null; status: "matched" | "unmatched" | "ignored";
+  member_id: string | null; quarter: string | null; applied: BankApplied[]; leftover: number; note: string;
 };

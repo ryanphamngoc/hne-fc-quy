@@ -34,5 +34,13 @@ export function demoData(): AdminData {
       { id: "e2", spent_on: t, category: "Nước uống", amount: 180000, note: "" },
       { id: "e3", spent_on: t, category: "Trọng tài", amount: 400000, note: "" },
     ],
+    bank: {
+      cfg: { enabled: true, webhook_key: "demo-key-khong-dung-that" },
+      txns: [
+        { id: 3, ext_id: "9003", amount: 500000, content: "MBVCB.88123.CHUYEN QUY DOI BONG", txn_at: `${t}T10:12:00+07:00`, status: "unmatched", member_id: null, quarter: null, applied: [], leftover: 0, note: "Không có mã HNE<số áo>" },
+        { id: 2, ext_id: "9002", amount: 300000, content: "HNE9 Q1 27", txn_at: `${t}T09:40:00+07:00`, status: "unmatched", member_id: "m2", quarter: null, applied: [], leftover: 0, note: "Thiếu tiền cho quỹ" },
+        { id: 1, ext_id: "9001", amount: 500000, content: "HNE10 Q1 27 CK", txn_at: `${t}T08:05:00+07:00`, status: "matched", member_id: "m0", quarter: q, applied: [{ type: "due", q, amt: 500000 }], leftover: 0, note: "" },
+      ],
+    },
   };
 }

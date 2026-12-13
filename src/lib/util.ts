@@ -51,6 +51,10 @@ export const norm = (s: unknown) =>
 export const fineColor = (r: string) => (/đỏ/i.test(r) ? "r" : /vàng/i.test(r) ? "y" : "g");
 
 /** Khoá localStorage lưu link riêng của thành viên trên máy này. */
+/** Nội dung chuyển khoản để hệ thống tự nhận ra: HNE<số áo> Q<quý> <yy> (vd HNE11 Q1 27); q = null → chỉ nộp phạt (HNE11 PHAT). */
+export const payCode = (no: number | null | undefined, q: string | null) =>
+  no == null ? null : q ? `HNE${no} Q${q.slice(-1)} ${q.slice(2, 4)}` : `HNE${no} PHAT`;
+
 export const TOKEN_KEY = "hne_me_token";
 
 /** Quý đang thu quỹ: tháng đầu quý thì thu quý hiện tại, 2 tháng sau thì thu trước quý kế tiếp.
