@@ -121,7 +121,7 @@ as $$
       from settings where id = 1),
     'members', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'no', shirt_no, 'size', shirt_size, 'active', active) order by shirt_no nulls last, name)
       from members), '[]'::jsonb),
-    'dues', coalesce((select jsonb_agg(jsonb_build_object('m', member_id, 'q', quarter, 'amt', amount, 'date', paid_on))
+    'dues', coalesce((select jsonb_agg(jsonb_build_object('m', member_id, 'q', quarter, 'amt', amount, 'date', paid_on, 'at', created_at) order by paid_on, created_at)
       from dues), '[]'::jsonb),
     'finesPaid', coalesce((select jsonb_agg(jsonb_build_object('m', member_id, 'amt', amount, 'date', coalesce(paid_on, fined_on)))
       from fines where paid), '[]'::jsonb),

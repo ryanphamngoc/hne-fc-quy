@@ -49,7 +49,7 @@ export default function Overview() {
   const vpm = paidMap(pub, vq);
   // người đóng sớm nhất lên đầu
   const vpaid = act.filter((m) => vpm.has(m.id))
-    .sort((a, b) => (vpm.get(a.id)!.date || "").localeCompare(vpm.get(b.id)!.date || "") || a.name.localeCompare(b.name, "vi"));
+    .sort((a, b) => { const x = vpm.get(a.id)!, y = vpm.get(b.id)!; return (x.date || "").localeCompare(y.date || "") || (x.at || "").localeCompare(y.at || "") || a.name.localeCompare(b.name, "vi"); });
   const target = act.length * (Number(s.fee) || 0);
   const got = sum([...vpm.values()], (d) => d.amt);
   const pct = target ? Math.min(100, (got / target) * 100) : 0;

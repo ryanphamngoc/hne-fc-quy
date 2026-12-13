@@ -15,7 +15,7 @@ export type Settings = {
 };
 
 export type PublicMember = { id: string; name: string; no: number | null; size?: string | null; active: boolean };
-export type PublicDue = { m: string; q: string; amt: number; date: string };
+export type PublicDue = { m: string; q: string; amt: number; date: string; at?: string };
 export type PublicFinePaid = { m: string; amt: number; date: string };
 export type Expense = { id: string; date: string; cat: string; amt: number; note: string; bills?: string[] };
 
