@@ -32,7 +32,7 @@ function toPublic(d: AdminData): PublicSnapshot {
     },
     members: [...d.members]
       .sort((a, b) => (a.shirt_no ?? 999) - (b.shirt_no ?? 999) || a.name.localeCompare(b.name, "vi"))
-      .map((m) => ({ id: m.id, name: m.name, no: m.shirt_no, active: m.active })),
+      .map((m) => ({ id: m.id, name: m.name, no: m.shirt_no, size: m.shirt_size, active: m.active })),
     dues: d.dues.map((x) => ({ m: x.member_id, q: x.quarter, amt: x.amount, date: x.paid_on })),
     finesPaid: d.fines.filter((f) => f.paid).map((f) => ({ m: f.member_id, amt: f.amount, date: f.paid_on ?? f.fined_on })),
     expenses: [...d.expenses]
@@ -60,7 +60,7 @@ export async function fetchMe(token: string): Promise<MeSnapshot | null> {
     const m = d.members.find((x) => x.token === token);
     if (!m) return null;
     return structuredClone({
-      member: { id: m.id, name: m.name, no: m.shirt_no, active: m.active },
+      member: { id: m.id, name: m.name, no: m.shirt_no, size: m.shirt_size, active: m.active },
       dues: d.dues.filter((x) => x.member_id === m.id).map((x) => ({ q: x.quarter, amt: x.amount, date: x.paid_on })).sort((a, b) => b.q.localeCompare(a.q)),
       fines: d.fines.filter((f) => f.member_id === m.id).map((f) => ({ reason: f.reason, amt: f.amount, date: f.fined_on, paid: f.paid, paidDate: f.paid_on })),
     });
@@ -103,7 +103,7 @@ export async function fetchAdmin(): Promise<AdminData> {
   const c = sb();
   const [s, m, du, f, e] = await Promise.all([
     c.from("settings").select("*").eq("id", 1).single(),
-    c.from("members").select("id,name,shirt_no,active,token").order("shirt_no", { nullsFirst: false }),
+    c.from("members").select("id,name,shirt_no,shirt_size,active,token").order("shirt_no", { nullsFirst: false }),
     c.from("dues").select("id,member_id,quarter,amount,paid_on"),
     c.from("fines").select("id,member_id,reason,amount,fined_on,paid,paid_on").order("fined_on", { ascending: false }),
     c.from("expenses").select("id,spent_on,category,amount,note").order("spent_on", { ascending: false }),
@@ -154,7 +154,7 @@ export const admin = {
     if (isDemo) { const d = demo(); d.expenses = d.expenses.filter((x) => x.id !== id); return; }
     fail((await sb().from("expenses").delete().eq("id", id)).error);
   },
-  async saveMember(m: { id?: string; name: string; shirt_no: number | null; active?: boolean }) {
+  async saveMember(m: { id?: string; name: string; shirt_no: number | null; shirt_size?: string | null; active?: boolean }) {
     if (isDemo) {
       const d = demo();
       if (m.id) { const x = d.members.find((y) => y.id === m.id); if (x) Object.assign(x, m); }
@@ -163,7 +163,7 @@ export const admin = {
     }
     const c = sb().from("members");
     if (m.id) { const { id, ...rest } = m; fail((await c.update(rest).eq("id", id)).error); }
-    else fail((await c.insert({ name: m.name, shirt_no: m.shirt_no })).error);
+    else fail((await c.insert({ name: m.name, shirt_no: m.shirt_no, shirt_size: m.shirt_size ?? null })).error);
   },
   async deleteMember(id: string) {
     if (isDemo) { const d = demo(); d.members = d.members.filter((x) => x.id !== id); return; }

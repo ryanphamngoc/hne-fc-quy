@@ -12,7 +12,7 @@ export type Settings = {
   fineTypes?: FineType[];
 };
 
-export type PublicMember = { id: string; name: string; no: number | null; active: boolean };
+export type PublicMember = { id: string; name: string; no: number | null; size?: string | null; active: boolean };
 export type PublicDue = { m: string; q: string; amt: number; date: string };
 export type PublicFinePaid = { m: string; amt: number; date: string };
 export type Expense = { id: string; date: string; cat: string; amt: number; note: string };
@@ -32,7 +32,8 @@ export type MeSnapshot = {
 };
 
 /* Dữ liệu đầy đủ cho người điều hành (đọc thẳng từ bảng) */
-export type AdminMember = { id: string; name: string; shirt_no: number | null; active: boolean; token: string };
+export type AdminMember = { id: string; name: string; shirt_no: number | null; shirt_size: string | null; active: boolean; token: string };
+export const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"] as const;
 export type AdminDue = { id: string; member_id: string; quarter: string; amount: number; paid_on: string };
 export type AdminFine = { id: string; member_id: string; reason: string; amount: number; fined_on: string; paid: boolean; paid_on: string | null };
 export type AdminExpense = { id: string; spent_on: string; category: string; amount: number; note: string };

@@ -8,7 +8,7 @@ export function demoData(): AdminData {
   const t = today();
   const names: [string, number][] = [["Tân", 10], ["Hùng", 7], ["Minh", 9], ["Đức", 4], ["Quang", 1], ["Long", 11], ["Phong", 8], ["Sơn", 3]];
   const members = names.map(([name, shirt_no], i) => ({
-    id: `m${i}`, name, shirt_no, active: i !== 7, token: `00000000-0000-4000-8000-00000000000${i}`,
+    id: `m${i}`, name, shirt_no, shirt_size: ["M", "L", "XL"][i % 3], active: i !== 7, token: `00000000-0000-4000-8000-00000000000${i}`,
   }));
   return {
     settings: {

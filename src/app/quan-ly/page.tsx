@@ -4,7 +4,7 @@ import { useFund } from "@/components/Fund";
 import Sheet from "@/components/Sheet";
 import { I, Jersey } from "@/components/icons";
 import { admin, changePassword, currentEmail, fetchAdmin, isAdmin, isDemo, signIn, signOut } from "@/lib/data";
-import type { AdminData, AdminExpense, AdminMember, AdminSettings } from "@/lib/types";
+import { SIZES, type AdminData, type AdminExpense, type AdminMember, type AdminSettings } from "@/lib/types";
 import { dm, fineColor, fk, fmt, norm, qLabel, qShort, sum, today } from "@/lib/util";
 
 type Tab = "thu" | "phat" | "chi" | "tv" | "nhac" | "cd";
@@ -364,7 +364,7 @@ function Members({ d, q, run }: P) {
         {ms.length ? ms.map((x) => (
           <button className="row" key={x.id} onClick={() => setDetail(x.id)}>
             <Jersey no={x.shirt_no} off={!x.active} />
-            <span className="who"><b>{x.name}</b><small>{!x.active ? "Tạm nghỉ" : pm.has(x.id) ? `Đã đóng ${qShort(q)}` : `Chờ đóng ${qShort(q)}`}{owe[x.id] ? ` · phạt chờ ${fk(owe[x.id])}` : ""}</small></span>
+            <span className="who"><b>{x.name}</b><small>{x.shirt_size ? `Size ${x.shirt_size} · ` : ""}{!x.active ? "Tạm nghỉ" : pm.has(x.id) ? `Đã đóng ${qShort(q)}` : `Chờ đóng ${qShort(q)}`}{owe[x.id] ? ` · phạt chờ ${fk(owe[x.id])}` : ""}</small></span>
             <I n="chev" />
           </button>
         )) : <div className="empty">{s ? "Không tìm thấy." : "Chưa có thành viên."}</div>}
@@ -372,7 +372,7 @@ function Members({ d, q, run }: P) {
       <Sheet title={edit?.id ? "Sửa thành viên" : "Thêm thành viên"} open={!!edit} onClose={() => setEdit(null)}>
         {edit && <MemberForm m={edit} onSubmit={async (v, keepOpen) => { const ok = await run(() => admin.saveMember(v), v.id ? "Đã lưu" : `Đã thêm ${v.name}`); if (ok && !keepOpen) setEdit(null); }} />}
       </Sheet>
-      <Sheet title={m ? `${m.name}${m.shirt_no != null ? ` · số ${m.shirt_no}` : ""}` : ""} open={!!m} onClose={() => setDetail(null)}>
+      <Sheet title={m ? `${m.name}${m.shirt_no != null ? ` · số ${m.shirt_no}` : ""}${m.shirt_size ? ` · size ${m.shirt_size}` : ""}` : ""} open={!!m} onClose={() => setDetail(null)}>
         {m && (() => {
           const ds = d.dues.filter((x) => x.member_id === m.id).sort((a, b) => b.quarter.localeCompare(a.quarter));
           const fs = d.fines.filter((x) => x.member_id === m.id);
@@ -390,7 +390,7 @@ function Members({ d, q, run }: P) {
               </div>
               <div className="tools">
                 <button className="btn g sm" onClick={() => { setDetail(null); setEdit(m); }}>Sửa tên, số áo</button>
-                <button className="btn g sm" onClick={() => run(() => admin.saveMember({ id: m.id, name: m.name, shirt_no: m.shirt_no, active: !m.active }), m.active ? "Đã chuyển sang nghỉ" : "Đã cho đá lại")}>{m.active ? "Chuyển sang nghỉ" : "Cho đá lại"}</button>
+                <button className="btn g sm" onClick={() => run(() => admin.saveMember({ id: m.id, name: m.name, shirt_no: m.shirt_no, shirt_size: m.shirt_size, active: !m.active }), m.active ? "Đã chuyển sang nghỉ" : "Đã cho đá lại")}>{m.active ? "Chuyển sang nghỉ" : "Cho đá lại"}</button>
                 {used ? <span className="hint" style={{ margin: 0 }}>Đã có giao dịch nên không xoá được, hãy chuyển sang nghỉ.</span>
                   : <Confirm onConfirm={async () => { if (await run(() => admin.deleteMember(m.id), `Đã xoá ${m.name}`)) setDetail(null); }} ask="Xoá? Bấm lại">Xoá</Confirm>}
               </div>
@@ -405,15 +405,17 @@ function Members({ d, q, run }: P) {
     </>
   );
 }
-function MemberForm({ m, onSubmit }: { m: Partial<AdminMember>; onSubmit: (v: { id?: string; name: string; shirt_no: number | null; active?: boolean }, keepOpen: boolean) => void }) {
+function MemberForm({ m, onSubmit }: { m: Partial<AdminMember>; onSubmit: (v: { id?: string; name: string; shirt_no: number | null; shirt_size: string | null; active?: boolean }, keepOpen: boolean) => void }) {
   const [name, setName] = useState(m.name ?? "");
   const [no, setNo] = useState(m.shirt_no != null ? String(m.shirt_no) : "");
+  const [size, setSize] = useState(m.shirt_size ?? "");
   return (
-    <form className="sform" onSubmit={(e) => { e.preventDefault(); onSubmit({ id: m.id, name: name.trim(), shirt_no: no === "" ? null : Number(no), active: m.active }, !m.id); if (!m.id) { setName(""); setNo(""); } }}>
+    <form className="sform" onSubmit={(e) => { e.preventDefault(); onSubmit({ id: m.id, name: name.trim(), shirt_no: no === "" ? null : Number(no), shirt_size: size || null, active: m.active }, !m.id); if (!m.id) { setName(""); setNo(""); setSize(""); } }}>
       <div className="two">
         <label className="f">Tên<input required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="f">Số áo<input type="number" min={0} max={99} inputMode="numeric" value={no} onChange={(e) => setNo(e.target.value)} /></label>
       </div>
+      <div className="f">Size áo<div className="pick">{SIZES.map((x) => <button type="button" key={x} className="pk" aria-pressed={size === x} onClick={() => setSize(size === x ? "" : x)}>{x}</button>)}</div></div>
       <button className="btn y">{m.id ? "Lưu" : "Thêm"}</button>
       {!m.id && <p className="hint" style={{ margin: 0 }}>Thêm xong form giữ mở để nhập người tiếp theo.</p>}
     </form>

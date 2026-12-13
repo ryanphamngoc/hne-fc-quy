@@ -25,10 +25,13 @@ create table if not exists public.members (
   id         uuid primary key default gen_random_uuid(),
   name       text not null check (length(name) between 1 and 40),
   shirt_no   smallint check (shirt_no between 0 and 99),
+  shirt_size text check (shirt_size in ('XS','S','M','L','XL','2XL','3XL','4XL')),
   active     boolean not null default true,
   token      uuid not null unique default gen_random_uuid(),  -- khoá của link riêng /me/<token>
   created_at timestamptz not null default now()
 );
+
+alter table public.members add column if not exists shirt_size text check (shirt_size in ('XS','S','M','L','XL','2XL','3XL','4XL'));
 
 create table if not exists public.dues (
   id         uuid primary key default gen_random_uuid(),
@@ -115,7 +118,7 @@ as $$
         'bankName', bank_name, 'bankNo', bank_no, 'bankHolder', bank_holder, 'bankBin', bank_bin,
         'categories', categories)
       from settings where id = 1),
-    'members', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'no', shirt_no, 'active', active) order by shirt_no nulls last, name)
+    'members', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'no', shirt_no, 'size', shirt_size, 'active', active) order by shirt_no nulls last, name)
       from members), '[]'::jsonb),
     'dues', coalesce((select jsonb_agg(jsonb_build_object('m', member_id, 'q', quarter, 'amt', amount, 'date', paid_on))
       from dues), '[]'::jsonb),
@@ -132,7 +135,7 @@ returns jsonb
 language sql stable security definer set search_path = public
 as $$
   select case when m.id is null then null else jsonb_build_object(
-    'member', jsonb_build_object('id', m.id, 'name', m.name, 'no', m.shirt_no, 'active', m.active),
+    'member', jsonb_build_object('id', m.id, 'name', m.name, 'no', m.shirt_no, 'size', m.shirt_size, 'active', m.active),
     'dues', coalesce((select jsonb_agg(jsonb_build_object('q', quarter, 'amt', amount, 'date', paid_on) order by quarter desc)
        from dues where member_id = m.id), '[]'::jsonb),
     'fines', coalesce((select jsonb_agg(jsonb_build_object('reason', reason, 'amt', amount, 'date', fined_on, 'paid', paid, 'paidDate', paid_on) order by fined_on desc)
