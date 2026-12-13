@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import FitName from "@/components/FitName";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import BankCard from "@/components/BankCard";
@@ -79,10 +80,10 @@ export default function MyPage() {
         <div className="card">
           <div className="mehead">
             <Jersey no={m.no} off={!m.active} />
-            <div><h3>{m.name}</h3><span className="hint">{m.active ? "Đang đá" : "Đang tạm nghỉ"}</span></div>
-            <button className="btn g sm" onClick={forget} style={{ marginLeft: "auto" }}>Không phải tôi</button>
+            <div className="mename"><FitName as="h3" name={m.name} />
+              <span className="hint">{m.active ? "Đang đá" : "Đang tạm nghỉ"} · <button type="button" className="linkbtn" onClick={forget}>Không phải tôi?</button></span></div>
           </div>
-          <div className="kv"><span>Quỹ {qLabel(q)}</span><b>{d ? <span className="pill ok"><I n="check" />Đã đóng {dm(d.date)}</span> : !m.active ? <span className="pill wait">Không cần đóng</span> : <span className="pill wait">Chờ đóng {fk(s.fee)}</span>}</b></div>
+          <div className="kv"><span>{qLabel(q)}</span><b>{d ? <span className="pill ok"><I n="check" />Đã đóng {dm(d.date)}</span> : !m.active ? <span className="pill wait">Không cần đóng</span> : <span className="pill wait">Chờ đóng {fk(s.fee)}</span>}</b></div>
           <div className="kv"><span>Phạt chờ nộp</span><b>{pend ? fmt(pend) : "Không có"}</b></div>
           <div className="kv"><span>Tổng đã đóng quỹ</span><b>{fmt(sum(me.dues, (x) => x.amt))} · {me.dues.length} quý</b></div>
           <p className="priv"><I n="users" /><span>Quý này đội đã có {paidCount} người đóng quỹ.</span></p>

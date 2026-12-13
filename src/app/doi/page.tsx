@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import FitName from "@/components/FitName";
 import { activeMembers, paidMap, useFund } from "@/components/Fund";
 import { I, Jersey } from "@/components/icons";
 import { norm, qShort } from "@/lib/util";
@@ -50,7 +51,7 @@ export default function Roster() {
         {ms.length ? ms.map((m) => (
           <div className="row" key={m.id}>
             <Jersey no={m.no} off={!m.active} />
-            <span className="who"><b>{m.name}</b>{m.size ? <small>Size {m.size}</small> : null}</span>
+            <span className="who"><FitName as="b" name={m.name} />{m.size ? <small>Size {m.size}</small> : null}</span>
             {!m.active ? <span className="pill wait">Tạm nghỉ</span> : pm.has(m.id) ? <span className="pill ok"><I n="check" />{qShort(q)}</span> : null}
           </div>
         )) : <div className="empty">{s ? "Không tìm thấy." : ps === "wait" ? `Cả đội đã đóng quỹ ${qShort(q)} 🎉` : ps === "paid" ? `Chưa có ai đóng quỹ ${qShort(q)}.` : f === "off" ? "Không có ai tạm nghỉ." : "Chưa có thành viên."}</div>}

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import FitName from "@/components/FitName";
 import { useEffect, useRef, useState } from "react";
 import BankCard from "@/components/BankCard";
 import BillBtn from "@/components/Bill";
@@ -92,7 +93,7 @@ export default function Overview() {
       {me && (
         <Link href={`/me/${me.token}`} className={"card mebar a-me" + (myDue ? "" : " ok")}>
           <Jersey no={me.data.member.no} />
-          <span className="who"><b>{me.data.member.name}</b><small>{myDue ? `Cần đóng ${fmt(myDue)} · quỹ ${qShort(dueQ)}${myDue > (Number(s.fee) || 0) ? " + phạt" : ""}` : `Đã đủ quỹ ${qShort(dueQ)}, cảm ơn!`}</small></span>
+          <span className="who"><FitName as="b" name={me.data.member.name} /><small>{myDue ? `Cần đóng ${fmt(myDue)} · quỹ ${qShort(dueQ)}${myDue > (Number(s.fee) || 0) ? " + phạt" : ""}` : `Đã đủ quỹ ${qShort(dueQ)}, cảm ơn!`}</small></span>
           <span className={"btn sm " + (myDue ? "y" : "g")}>{myDue ? "Đóng ngay" : "Xem"}<I n="chev" /></span>
         </Link>
       )}
