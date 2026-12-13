@@ -316,3 +316,5 @@ button.row:active{transform:scale(.985)}
 .refract{background:light-dark(rgba(255,255,255,.28),rgba(40,40,48,.22))!important}
 @media(max-width:760px){.nav .wrap.refract{background:light-dark(rgba(255,255,255,.42),rgba(30,30,34,.38))!important}}
 @media (prefers-reduced-motion:reduce){.nav .drop{transition:none}}
+
+.qrdl{display:flex;justify-content:center;margin:-2px 0 10px}

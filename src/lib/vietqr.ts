@@ -50,3 +50,29 @@ export function qrPath(text: string) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
   return { d, n };
 }
+
+/** Vẽ thẻ QR chuyển khoản thành ảnh PNG (để tải về / chia sẻ). */
+export async function qrCardPng(opts: { payload: string; title: string; holder: string; bankLine: string; amount?: string; content: string }): Promise<Blob> {
+  const q = qrcode(0, "M");
+  q.addData(opts.payload);
+  q.make();
+  const n = q.getModuleCount();
+  const W = 900, pad = 70, qrSize = W - pad * 2, cell = qrSize / (n + 6);
+  const H = pad + 80 + qrSize + 40 + 60 + 44 + (opts.amount ? 70 : 0) + 60 + pad;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
+  const font = '-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,sans-serif';
+  g.textAlign = "center"; g.fillStyle = "#1d1d1f";
+  g.font = `700 40px ${font}`; g.fillText(opts.title, W / 2, pad + 40);
+  const top = pad + 80;
+  g.fillStyle = "#000";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(pad + (x + 3) * cell, top + (y + 3) * cell, Math.ceil(cell), Math.ceil(cell));
+  let y = top + qrSize + 40;
+  g.fillStyle = "#1d1d1f"; g.font = `700 36px ${font}`; g.fillText(opts.holder, W / 2, (y += 30));
+  g.fillStyle = "#3a3a3c"; g.font = `400 30px ${font}`; g.fillText(opts.bankLine, W / 2, (y += 50));
+  if (opts.amount) { g.fillStyle = "#1d1d1f"; g.font = `700 46px ${font}`; g.fillText(opts.amount, W / 2, (y += 66)); }
+  g.fillStyle = "#3a3a3c"; g.font = `500 28px ${font}`; g.fillText("Nội dung: " + opts.content, W / 2, (y += 56));
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
+}
