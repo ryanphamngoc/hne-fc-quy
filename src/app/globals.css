@@ -269,7 +269,8 @@ button.row{cursor:pointer}
 @media(max-width:600px){.stat3.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:900px){
  .panel.on.ov{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;
-  grid-template-areas:"hero hero" "me me" "recent prog" "year pay" "sum pay"}
+  grid-template-areas:"hero hero" "me me" "recent prog" "year pay" "sum pay" ". pay";
+  grid-template-rows:auto auto auto auto auto 1fr}
  .a-hero{grid-area:hero}.a-me{grid-area:me}.a-recent{grid-area:recent}.a-prog{grid-area:prog}.a-pay{grid-area:pay}.a-year{grid-area:year}.a-sum{grid-area:sum}
 }
 .sizes{display:flex;flex-wrap:wrap;gap:8px}
