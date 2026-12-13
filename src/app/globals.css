@@ -257,3 +257,21 @@ a.tile:hover{background:var(--glass2)}a.tile:active{transform:scale(.97)}
 .kvb .bankno{font-size:20px}
 .sform{display:grid;gap:12px}
 button.row{cursor:pointer}
+
+/* ---- Bố cục Tổng quan ---- */
+.panel.on.ov{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.ov>.card,.ov>.score{margin:0}
+.ov .score{margin-top:4px}
+.mebar{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;padding:12px 14px}
+.mebar .btn .i{width:16px;height:16px}
+.mebar.ok small{color:var(--ok)}
+.stat3.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.stat3.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:900px){
+ .panel.on.ov{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;
+  grid-template-areas:"hero hero" "me me" "recent prog" "year pay" "sum pay"}
+ .a-hero{grid-area:hero}.a-me{grid-area:me}.a-recent{grid-area:recent}.a-prog{grid-area:prog}.a-pay{grid-area:pay}.a-year{grid-area:year}.a-sum{grid-area:sum}
+}
+.sizes{display:flex;flex-wrap:wrap;gap:8px}
+.sizes span{padding:6px 12px;border-radius:12px;background:var(--glass);box-shadow:var(--hi);font-size:14px}
+.sizes b{font-weight:700;margin-left:4px}

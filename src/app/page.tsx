@@ -1,28 +1,49 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import BankCard from "@/components/BankCard";
 import { activeMembers, inQ, outQ, paidMap, useFund } from "@/components/Fund";
-import { I } from "@/components/icons";
-import { dm, fk, fmt, qLabel, qShort, sum } from "@/lib/util";
+import { I, Jersey } from "@/components/icons";
+import { fetchMe, isDemo } from "@/lib/data";
+import type { MeSnapshot } from "@/lib/types";
+import { dm, fk, fmt, qOf, qShort, sum, TOKEN_KEY } from "@/lib/util";
 
+/** Bố cục Tổng quan
+ *  Phone (1 cột, theo thứ tự cần biết):  Số dư → Khoản của tôi → Chi gần đây → Tiến độ quỹ → Đóng quỹ → Thu chi năm → Tổng kết năm
+ *  Desktop (2 cột): trái = tiền đi đâu (chi gần đây, thu chi năm, tổng kết); phải = việc cần làm (tiến độ, đóng quỹ)
+ */
 export default function Overview() {
-  const { pub, q } = useFund();
+  const { pub, q, balance } = useFund();
+  const [me, setMe] = useState<{ token: string; data: MeSnapshot } | null>(null);
+  const [showBank, setShowBank] = useState(false);
+  const balRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    let t: string | null = null;
+    try { t = localStorage.getItem(TOKEN_KEY); } catch {}
+    if (t) fetchMe(t).then((d) => d && setMe({ token: t!, data: d })).catch(() => {});
+  }, [pub]);
+
+  useEffect(() => {
+    const el = balRef.current;
+    if (!el) return;
+    el.style.fontSize = "";
+    let f = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && f > 26) { f -= 2; el.style.fontSize = f + "px"; }
+  }, [balance, pub]);
+
   if (!pub) return <section className="panel on"><div className="card"><p className="hint">Đang tải…</p></div></section>;
   const s = pub.settings;
   const year = q.split("-Q")[0];
-
-  // 2. Tiến độ quỹ quý đang xem
   const act = activeMembers(pub);
   const pm = paidMap(pub, q);
   const paid = act.filter((m) => pm.has(m.id));
   const target = act.length * (Number(s.fee) || 0);
   const got = sum([...pm.values()], (d) => d.amt);
+  const pct = target ? Math.min(100, (got / target) * 100) : 0;
 
-  // 3. Thu và chi 4 quý của năm
   const rows = [1, 2, 3, 4].map((n) => `${year}-Q${n}`).map((x) => ({ q: x, t: inQ(pub, x), c: outQ(pub, x) }));
   const mx = Math.max(1, ...rows.map((r) => Math.max(r.t, r.c)));
-
-  // 4. Tổng kết năm
   const inYear = (d: string) => d.slice(0, 4) === year;
   const duesY = sum(pub.dues.filter((d) => d.q.startsWith(year)), (d) => d.amt);
   const finesY = sum(pub.finesPaid.filter((f) => inYear(f.date)), (f) => f.amt);
@@ -32,40 +53,76 @@ export default function Overview() {
   expY.forEach((e) => (byCat[e.cat] = (byCat[e.cat] || 0) + e.amt));
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
   const cmx = Math.max(1, ...cats.map((c) => c[1]));
-
   const recent = pub.expenses.slice(0, 5);
 
+  // Khoản của người đang xem (nếu máy này đã mở link riêng)
+  let myDue = 0, myPaid = false;
+  if (me) {
+    myPaid = me.data.dues.some((d) => d.q === q);
+    const pend = sum(me.data.fines.filter((f) => !f.paid), (f) => f.amt);
+    myDue = (myPaid || !me.data.member.active ? 0 : Number(s.fee) || 0) + pend;
+  }
+
   return (
-    <section className="panel on">
-      <div className="ph"><div><h2>Tổng quan <small>{qLabel(q)}</small></h2><p className="hint">Quỹ của cả đội, minh bạch cho mọi người.</p></div></div>
+    <section className="panel on ov">
+      {/* Số dư — câu hỏi đầu tiên của mọi người */}
+      <div className="score a-hero">
+        <div className="bal">
+          <span className="lbl">Số dư quỹ hiện tại</span>
+          <span className="num big" ref={balRef}>{fmt(balance)}</span>
+          <span className="balsub">{isDemo ? "Đang chạy dữ liệu mẫu" : "Cập nhật theo sổ của thủ quỹ"}</span>
+        </div>
+        <div className="tiles">
+          <a className="tile" href="#tien-do">
+            <span className="lbl">Đã đóng quỹ {qShort(q)}</span>
+            <span className="num">{paid.length}/{act.length}</span>
+            <span className="pbar"><i style={{ width: `${act.length ? (paid.length / act.length) * 100 : 0}%` }} /></span>
+            <span className="sub">{Math.round(pct)}% mục tiêu</span>
+          </a>
+          <Link className="tile" href="/thu-chi"><span className="lbl">Thu trong quý</span><span className="num">{fk(inQ(pub, q))}</span><span className="sub">Quỹ và phạt đã nộp</span></Link>
+          <Link className="tile" href="/thu-chi"><span className="lbl">Chi trong quý</span><span className="num">{fk(outQ(pub, q))}</span><span className="sub">{pub.expenses.filter((e) => qOf(e.date) === q).length} khoản</span></Link>
+        </div>
+      </div>
+
+      {/* Khoản của tôi — chỉ hiện trên máy đã mở link riêng */}
+      {me && (
+        <Link href={`/me/${me.token}`} className={"card mebar a-me" + (myDue ? "" : " ok")}>
+          <Jersey no={me.data.member.no} />
+          <span className="who"><b>{me.data.member.name}</b><small>{myDue ? `Cần đóng ${fmt(myDue)}` : `Đã đủ quỹ ${qShort(q)}, cảm ơn!`}</small></span>
+          <span className={"btn sm " + (myDue ? "y" : "g")}>{myDue ? "Đóng ngay" : "Xem"}<I n="chev" /></span>
+        </Link>
+      )}
 
       {/* 1. Chi gần đây */}
-      <div className="card">
+      <div className="card a-recent">
         <div className="ch"><I n="receipt" /><h3>Chi gần đây</h3><Link className="btn g sm sp" href="/thu-chi">Xem hết</Link></div>
         {recent.length ? recent.map((e) => (
           <div className="kv" key={e.id}><span>{dm(e.date)} · {e.cat}{e.note ? " · " + e.note : ""}</span><b>{fmt(e.amt)}</b></div>
         )) : <p className="hint">Chưa có khoản chi.</p>}
       </div>
 
-      {/* 2. Tiến độ quỹ + Đóng quỹ cho đội */}
-      <div className="grid2">
-        <div className="card">
-          <div className="ch"><I n="heart" /><h3>Tiến độ quỹ {qShort(q)}</h3></div>
-          <div className="due">{fmt(got)}</div>
-          <div className="hint">trên mục tiêu {fmt(target)} · {fk(s.fee)}/người</div>
-          <div className="prog"><i style={{ width: `${target ? Math.min(100, (got / target) * 100) : 0}%` }} /></div>
-          <div className="hint">{paid.length ? `Cảm ơn ${paid.length}/${act.length} anh em đã đóng quỹ:` : "Chưa có ai đóng quỹ quý này."}</div>
-          <div className="namechips">{paid.map((m) => <span className="nc" key={m.id}>{m.name}</span>)}</div>
-        </div>
-        <div className="card">
-          <div className="ch"><I n="bank" /><h3>Đóng quỹ cho đội</h3></div>
-          <BankCard s={s} content={`HNE ${qShort(q)}`} />
-          <p className="priv"><I n="user" /><span>Thủ quỹ sẽ gửi mỗi người một link riêng để xem đúng số tiền cần đóng. Xem ở tab <Link href="/cua-toi" style={{ color: "inherit", fontWeight: 600 }}>Của tôi</Link>.</span></p>
-        </div>
+      {/* 2a. Tiến độ quỹ */}
+      <div className="card a-prog" id="tien-do">
+        <div className="ch"><I n="heart" /><h3>Tiến độ quỹ {qShort(q)}</h3></div>
+        <div className="due">{fmt(got)}</div>
+        <div className="hint">trên mục tiêu {fmt(target)} · {fk(s.fee)}/người</div>
+        <div className="prog"><i style={{ width: `${pct}%` }} /></div>
+        <div className="hint">{paid.length ? `Cảm ơn ${paid.length}/${act.length} anh em đã đóng quỹ:` : "Chưa có ai đóng quỹ quý này."}</div>
+        <div className="namechips">{paid.map((m) => <span className="nc" key={m.id}>{m.name}</span>)}</div>
+      </div>
+
+      {/* 2b. Đóng quỹ cho đội — QR gập lại để trang ngắn trên điện thoại */}
+      <div className="card a-pay">
+        <div className="ch"><I n="bank" /><h3>Đóng quỹ cho đội</h3>
+          <button className="btn g sm sp" onClick={() => setShowBank((v) => !v)} aria-expanded={showBank}>{showBank ? "Thu gọn" : "Hiện QR"}</button></div>
+        {showBank ? <BankCard s={s} content={`HNE ${qShort(q)}`} /> : (
+          <div className="kv"><span>{s.bankName || "Ngân hàng"}</span><b>{s.bankNo || "Chưa cập nhật"}</b></div>
+        )}
+        <p className="priv"><I n="user" /><span>{me ? <>Số tiền của riêng bạn và QR điền sẵn ở <Link href={`/me/${me.token}`} style={{ color: "inherit", fontWeight: 600 }}>trang của bạn</Link>.</> : <>Mỗi người có link riêng do thủ quỹ gửi để xem đúng số tiền cần đóng. Xem ở tab <Link href="/cua-toi" style={{ color: "inherit", fontWeight: 600 }}>Của tôi</Link>.</>}</span></p>
       </div>
 
       {/* 3. Thu và chi năm nay */}
-      <div className="card">
+      <div className="card a-year">
         <div className="ch"><h3>Thu và chi năm {year}</h3></div>
         <div className="flow">
           {rows.map((r) => (
@@ -82,13 +139,13 @@ export default function Overview() {
       </div>
 
       {/* 4. Tổng kết năm */}
-      <div className="card">
+      <div className="card a-sum">
         <div className="ch"><h3>Tổng kết năm {year}</h3></div>
-        <div className="stat3" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))" }}>
+        <div className="stat3 s4">
           <div><b className="plus">{fk(duesY)}</b><span>Thu quỹ</span></div>
           <div><b className="plus">{fk(finesY)}</b><span>Thu phạt</span></div>
           <div><b>{fk(outY)}</b><span>Đã chi</span></div>
-          <div><b className={duesY + finesY - outY >= 0 ? "plus" : "minus"}>{fk(duesY + finesY - outY)}</b><span>Chênh lệch thu − chi</span></div>
+          <div><b className={duesY + finesY - outY >= 0 ? "plus" : "minus"}>{fk(duesY + finesY - outY)}</b><span>Thu − chi</span></div>
         </div>
         <h3 style={{ fontSize: 16, margin: "4px 0 6px" }}>Chi theo hạng mục</h3>
         {cats.length ? cats.map(([k, a]) => (

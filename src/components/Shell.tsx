@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Ball from "./Ball";
 import { I, IconSprite } from "./icons";
-import { activeMembers, inQ, outQ, paidMap, useFund } from "./Fund";
-import { fk, fmt, qLabel, qOf, qShift } from "@/lib/util";
-import { isDemo } from "@/lib/data";
+import { useFund } from "./Fund";
+import { fmt, qLabel, qShift } from "@/lib/util";
 
 const NAV = [
   { href: "/", label: "Tổng quan", icon: "home" },
@@ -45,21 +44,8 @@ function Wallpaper() {
 }
 
 function Header() {
-  const { pub, q, setQ, balance, error } = useFund();
-  const balRef = useRef<HTMLSpanElement>(null);
+  const { pub, q, setQ, error } = useFund();
   const s = pub?.settings;
-  const act = pub ? activeMembers(pub) : [];
-  const pm = pub ? paidMap(pub, q) : new Map();
-  const n = act.filter((m) => pm.has(m.id)).length;
-
-  // Thu nhỏ số dư nếu số quá dài
-  useEffect(() => {
-    const el = balRef.current;
-    if (!el) return;
-    el.style.fontSize = "";
-    let f = parseFloat(getComputedStyle(el).fontSize);
-    while (el.scrollWidth > el.clientWidth + 1 && f > 26) { f -= 2; el.style.fontSize = f + "px"; }
-  }, [balance]);
 
   return (
     <header className="hero">
@@ -74,31 +60,6 @@ function Header() {
             <button onClick={() => setQ(qShift(q, -1))} aria-label="Quý trước"><I n="chev" className="l" /></button>
             <span aria-live="polite">{qLabel(q)}</span>
             <button onClick={() => setQ(qShift(q, 1))} aria-label="Quý sau"><I n="chev" /></button>
-          </div>
-        </div>
-        <div className="score">
-          <div className="bal">
-            <span className="lbl">Số dư quỹ hiện tại</span>
-            <span className="num big" ref={balRef}>{pub ? fmt(balance) : "—"}</span>
-            <span className="balsub">{isDemo ? "Đang chạy dữ liệu mẫu (chưa kết nối Supabase)" : "Cập nhật theo sổ của thủ quỹ"}</span>
-          </div>
-          <div className="tiles">
-            <Link className="tile" href="/doi">
-              <span className="lbl">Đã đóng quỹ</span>
-              <span className="num">{pub ? `${n}/${act.length}` : "—"}</span>
-              <span className="pbar"><i style={{ width: `${act.length ? (n / act.length) * 100 : 0}%` }} /></span>
-              <span className="sub">{act.length ? `${Math.round((n / act.length) * 100)}% đội đã đóng` : "Chưa có thành viên"}</span>
-            </Link>
-            <Link className="tile" href="/thu-chi">
-              <span className="lbl">Thu trong quý</span>
-              <span className="num">{pub ? fk(inQ(pub, q)) : "—"}</span>
-              <span className="sub">Quỹ và phạt đã nộp</span>
-            </Link>
-            <Link className="tile" href="/thu-chi">
-              <span className="lbl">Chi trong quý</span>
-              <span className="num">{pub ? fk(outQ(pub, q)) : "—"}</span>
-              <span className="sub">{pub ? pub.expenses.filter((e) => qOf(e.date) === q).length + " khoản" : ""}</span>
-            </Link>
           </div>
         </div>
         {error && <p className="status" role="status">Không tải được dữ liệu: {error}</p>}
