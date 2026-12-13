@@ -276,3 +276,16 @@ button.row{cursor:pointer}
 .sizes span{padding:6px 12px;border-radius:12px;background:var(--glass);box-shadow:var(--hi);font-size:14px}
 .sizes b{font-weight:700;margin-left:4px}
 @media(max-width:520px){.tag{white-space:normal;line-height:1.3;max-width:200px}}
+
+/* ---- Ảnh nền: sân bóng dưới đèn ---- */
+:root{
+ --w-sky1:light-dark(#f4f8f2,#01040a);--w-sky2:light-dark(#e7f1e4,#051018);--w-sky3:light-dark(#d5e8d2,#0a1d14);
+ --w-glow:light-dark(rgba(255,252,235,.9),rgba(255,246,214,.28));
+ --w-stand1:light-dark(#c5d8c4,#0b1712);--w-stand2:light-dark(#a9c4a8,#10241a);
+ --w-dot:light-dark(rgba(255,255,255,0),rgba(255,240,200,.85));
+ --w-pitch1:light-dark(#7cc479,#0f4a26);--w-pitch2:light-dark(#2f8f43,#0a3a1c);
+ --w-stripe:light-dark(rgba(255,255,255,.10),rgba(255,255,255,.045));
+ --w-line:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.35));
+ --w-haze:light-dark(#eef6ea,#0b1d15);
+}
+html{background:light-dark(#2f8f43,#0a3a1c)}

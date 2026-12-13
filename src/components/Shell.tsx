@@ -15,30 +15,54 @@ const NAV = [
 ];
 
 function Wallpaper() {
-  const g = (id: string, a: string, b: string) => (
-    <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" style={{ stopColor: `var(--${a})` }} />
-      <stop offset="1" style={{ stopColor: `var(--${b})` }} />
-    </linearGradient>
-  );
-  const front = "M0 805C320 765 640 792 920 832S1300 852 1440 812V900H0Z";
   return (
-    <svg className="bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg className="bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "var(--s1)" }} />
-          <stop offset="1" style={{ stopColor: "var(--s2)" }} />
+        <linearGradient id="wSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--w-sky1)" }} />
+          <stop offset=".55" style={{ stopColor: "var(--w-sky2)" }} />
+          <stop offset="1" style={{ stopColor: "var(--w-sky3)" }} />
         </linearGradient>
-        {g("w1", "d1a", "d1b")}{g("w2", "d2a", "d2b")}{g("w3", "d3a", "d3b")}{g("w4", "d4a", "d4b")}
-        <pattern id="mow" width="160" height="900" patternUnits="userSpaceOnUse"><rect width="80" height="900" fill="#fff" /></pattern>
+        <linearGradient id="wStand" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--w-stand1)" }} />
+          <stop offset="1" style={{ stopColor: "var(--w-stand2)" }} />
+        </linearGradient>
+        <linearGradient id="wPitch" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--w-pitch1)" }} />
+          <stop offset="1" style={{ stopColor: "var(--w-pitch2)" }} />
+        </linearGradient>
+        <radialGradient id="wGlow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" style={{ stopColor: "var(--w-glow)", stopOpacity: 1 }} />
+          <stop offset="1" style={{ stopColor: "var(--w-glow)", stopOpacity: 0 }} />
+        </radialGradient>
+        <radialGradient id="wPool" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#fff" stopOpacity=".16" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="wHaze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--w-haze)", stopOpacity: 0 }} />
+          <stop offset=".5" style={{ stopColor: "var(--w-haze)", stopOpacity: .55 }} />
+          <stop offset="1" style={{ stopColor: "var(--w-haze)", stopOpacity: 0 }} />
+        </linearGradient>
       </defs>
-      <rect width="1440" height="900" fill="url(#sky)" />
-      <path d="M0 430C260 330 520 360 760 420S1220 520 1440 390V900H0Z" fill="url(#w1)" />
-      <path d="M0 570C300 470 600 520 860 585S1260 645 1440 540V900H0Z" fill="url(#w2)" />
-      <path d="M0 700C240 635 520 655 780 712S1240 765 1440 680V900H0Z" fill="url(#w3)" />
-      <path d={front} fill="url(#w4)" />
-      <path d={front} fill="url(#mow)" opacity=".14" />
-      <g fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth="2"><ellipse cx="720" cy="872" rx="150" ry="24" /><path d="M720 830V900" /></g>
+      <rect width="1440" height="900" fill="url(#wSky)" />
+      <ellipse cx="150" cy="40" rx="520" ry="360" fill="url(#wGlow)" />
+      <ellipse cx="1290" cy="40" rx="520" ry="360" fill="url(#wGlow)" />
+      <path d="M0 476C260 398 1180 398 1440 476V476H0Z" fill="url(#wStand)" />
+      <g className="wl-lights" fill="var(--w-dot)"><circle cx="60" cy="441" r="1.6"/><circle cx="98" cy="439" r="1.6"/><circle cx="136" cy="436" r="1.6"/><circle cx="174" cy="434" r="1.6"/><circle cx="212" cy="432" r="1.6"/><circle cx="250" cy="430" r="1.6"/><circle cx="288" cy="428" r="1.6"/><circle cx="326" cy="426" r="1.6"/><circle cx="364" cy="424" r="1.6"/><circle cx="402" cy="422" r="1.6"/><circle cx="440" cy="420" r="1.6"/><circle cx="478" cy="417" r="1.6"/><circle cx="516" cy="415" r="1.6"/><circle cx="554" cy="413" r="1.6"/><circle cx="592" cy="411" r="1.6"/><circle cx="630" cy="409" r="1.6"/><circle cx="668" cy="407" r="1.6"/><circle cx="706" cy="405" r="1.6"/><circle cx="744" cy="405" r="1.6"/><circle cx="782" cy="407" r="1.6"/><circle cx="820" cy="410" r="1.6"/><circle cx="858" cy="412" r="1.6"/><circle cx="896" cy="414" r="1.6"/><circle cx="934" cy="416" r="1.6"/><circle cx="972" cy="418" r="1.6"/><circle cx="1010" cy="420" r="1.6"/><circle cx="1048" cy="422" r="1.6"/><circle cx="1086" cy="424" r="1.6"/><circle cx="1124" cy="426" r="1.6"/><circle cx="1162" cy="429" r="1.6"/><circle cx="1200" cy="431" r="1.6"/><circle cx="1238" cy="433" r="1.6"/><circle cx="1276" cy="435" r="1.6"/><circle cx="1314" cy="437" r="1.6"/><circle cx="1352" cy="439" r="1.6"/><circle cx="1390" cy="441" r="1.6"/></g>
+      <path d="M200 470H1240L2220 900H-780Z" fill="url(#wPitch)" />
+      <path d="M200 470H1240L1263 480H177ZM147 493H1293L1333 511H107ZM55 534H1385L1454 564H-14ZM-106 604H1546L1666 657H-226ZM-385 727H1825L2035 819H-595Z" fill="var(--w-stripe)" />
+      <ellipse cx="300" cy="640" rx="520" ry="180" fill="url(#wPool)" />
+      <ellipse cx="1140" cy="640" rx="520" ry="180" fill="url(#wPool)" />
+      <g fill="none" stroke="var(--w-line)" strokeWidth="2" strokeLinejoin="round">
+        <path d="M-690 900L223 474H1217L2130 900" />
+        <path d="M6 575H1434" />
+        <ellipse cx="720" cy="575" rx="205" ry="27" />
+        <path d="M429 474L401 496H1039L1011 474" />
+        <path d="M-105 900L14 805H1426L1545 900" />
+        <path d="M662 474V460H778V474" strokeWidth="2.5" />
+      </g>
+      <rect y="420" width="1440" height="110" fill="url(#wHaze)" />
     </svg>
   );
 }
