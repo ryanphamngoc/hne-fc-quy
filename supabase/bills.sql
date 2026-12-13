@@ -1,6 +1,6 @@
--- Ảnh bill cho khoản chi: cột bill (đường dẫn trong bucket) + bucket "bills".
+-- Ảnh bill cho khoản chi: cột bills (tối đa 6 ảnh) (đường dẫn trong bucket) + bucket "bills".
 -- Ai cũng xem được ảnh (để minh bạch, tên file ngẫu nhiên); chỉ thủ quỹ được tải lên/xoá.
-alter table public.expenses add column if not exists bill text;
+alter table public.expenses add column if not exists bills text[] not null default '{}' check (cardinality(bills) <= 6);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('bills', 'bills', true, 5242880, array['image/jpeg','image/png','image/webp'])
@@ -32,7 +32,7 @@ as $$
       from dues), '[]'::jsonb),
     'finesPaid', coalesce((select jsonb_agg(jsonb_build_object('m', member_id, 'amt', amount, 'date', coalesce(paid_on, fined_on)))
       from fines where paid), '[]'::jsonb),
-    'expenses', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'date', spent_on, 'cat', category, 'amt', amount, 'note', note, 'bill', bill) order by spent_on desc)
+    'expenses', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'date', spent_on, 'cat', category, 'amt', amount, 'note', note, 'bills', bills) order by spent_on desc)
       from expenses), '[]'::jsonb)
   )
 $$;

@@ -15,7 +15,7 @@ export type Settings = {
 export type PublicMember = { id: string; name: string; no: number | null; size?: string | null; active: boolean };
 export type PublicDue = { m: string; q: string; amt: number; date: string };
 export type PublicFinePaid = { m: string; amt: number; date: string };
-export type Expense = { id: string; date: string; cat: string; amt: number; note: string; bill?: string | null };
+export type Expense = { id: string; date: string; cat: string; amt: number; note: string; bills?: string[] };
 
 export type PublicSnapshot = {
   settings: Settings;
@@ -36,7 +36,7 @@ export type AdminMember = { id: string; name: string; shirt_no: number | null; s
 export const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"] as const;
 export type AdminDue = { id: string; member_id: string; quarter: string; amount: number; paid_on: string };
 export type AdminFine = { id: string; member_id: string; reason: string; amount: number; fined_on: string; paid: boolean; paid_on: string | null };
-export type AdminExpense = { id: string; spent_on: string; category: string; amount: number; note: string; bill?: string | null };
+export type AdminExpense = { id: string; spent_on: string; category: string; amount: number; note: string; bills?: string[] };
 export type AdminSettings = {
   team: string; fee: number; opening: number; bank_name: string; bank_no: string; bank_holder: string;
   bank_bin: string | null; fine_types: FineType[]; categories: string[];

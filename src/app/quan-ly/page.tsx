@@ -4,7 +4,7 @@ import { useFund } from "@/components/Fund";
 import Sheet from "@/components/Sheet";
 import BillBtn from "@/components/Bill";
 import { I, Jersey } from "@/components/icons";
-import { admin, billUrl, removeBill, uploadBill, changePassword, currentEmail, fetchAdmin, isAdmin, isDemo, signIn, signOut } from "@/lib/data";
+import { admin, billUrl, removeBills, uploadBill, changePassword, currentEmail, fetchAdmin, isAdmin, isDemo, signIn, signOut } from "@/lib/data";
 import { SIZES, type AdminData, type AdminExpense, type AdminMember, type AdminSettings } from "@/lib/types";
 import { collectQ, dm, fineColor, fk, fmt, norm, qLabel, qShift, qShort, sum, today } from "@/lib/util";
 
@@ -320,18 +320,18 @@ function Expenses({ d, q, run }: P) {
           <div className="row" key={e.id}>
             <span className="lg out" aria-hidden="true">−</span>
             <span className="who"><b>{e.category}</b><small>{dm(e.spent_on)}{e.note ? " · " + e.note : ""}</small></span>
-            <BillBtn path={e.bill} title={e.category} />
+            <BillBtn paths={e.bills} title={e.category} />
             <span className="amt">−{fmt(e.amount)}</span>
             <span className="acts"><button className="btn g sm" onClick={() => setEdit(e)}>Sửa</button>
-              <Confirm onConfirm={() => run(() => admin.deleteExpense(e.id), "Đã xoá khoản chi", () => admin.saveExpense({ spent_on: e.spent_on, category: e.category, amount: e.amount, note: e.note, bill: e.bill ?? null }))} ask="Xoá? Bấm lại">Xoá</Confirm></span>
+              <Confirm onConfirm={() => run(() => admin.deleteExpense(e.id), "Đã xoá khoản chi", () => admin.saveExpense({ spent_on: e.spent_on, category: e.category, amount: e.amount, note: e.note, bills: e.bills ?? [] }))} ask="Xoá? Bấm lại">Xoá</Confirm></span>
           </div>
         )) : <div className="empty">Chưa có khoản chi trong quý.</div>}
       </div>
       <Sheet title={edit?.id ? "Sửa khoản chi" : "Ghi khoản chi"} open={!!edit} onClose={() => setEdit(null)}>
         {edit && <ExpenseForm d={d} e={edit} onSubmit={async (v) => {
-          const old = edit.bill ?? null;
+          const gone = (edit.bills ?? []).filter((p) => !(v.bills ?? []).includes(p));
           if (await run(() => admin.saveExpense(v), edit.id ? "Đã lưu" : "Đã ghi khoản chi")) {
-            if (old && old !== v.bill) removeBill(old).catch(() => {});
+            if (gone.length) removeBills(gone).catch(() => {});
             setEdit(null);
           }
         }} />}
@@ -339,36 +339,48 @@ function Expenses({ d, q, run }: P) {
     </>
   );
 }
+const MAX_BILLS = 6;
 function ExpenseForm({ d, e, onSubmit }: { d: AdminData; e: Partial<AdminExpense>; onSubmit: (v: Omit<AdminExpense, "id"> & { id?: string }) => void }) {
   const cats = d.settings.categories;
   const [cat, setCat] = useState(e.category ?? cats[0] ?? "Khác");
   const [a, setA] = useState(e.amount ? String(e.amount) : "");
   const [date, setDate] = useState(e.spent_on ?? today());
   const [note, setNote] = useState(e.note ?? "");
-  const [bill, setBill] = useState<string | null>(e.bill ?? null);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  type Pic = { key: string; path?: string; file?: File; url: string };
+  const [pics, setPics] = useState<Pic[]>(() => (e.bills ?? []).map((p) => ({ key: p, path: p, url: billUrl(p) ?? "" })).filter((x) => x.url));
+  const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-  const shown = preview ?? billUrl(bill);
-  const pick = (f?: File | null) => {
+  useEffect(() => () => pics.forEach((x) => x.file && URL.revokeObjectURL(x.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const left = MAX_BILLS - pics.length;
+  const pick = (fl?: FileList | null) => {
     setErr("");
-    if (!f) return;
-    if (!f.type.startsWith("image/") && !/\.(heic|heif)$/i.test(f.name)) { setErr("Chỉ nhận file ảnh"); return; }
-    setFile(f); setPreview(URL.createObjectURL(f));
+    const fs = Array.from(fl ?? []).filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    if (!fs.length) { if (fl?.length) setErr("Chỉ nhận file ảnh"); return; }
+    if (fs.length > left) setErr(`Tối đa ${MAX_BILLS} ảnh mỗi khoản chi, đã bỏ bớt ${fs.length - left} ảnh`);
+    setPics((p) => [...p, ...fs.slice(0, Math.max(0, MAX_BILLS - p.length)).map((f) => ({ key: Math.random().toString(36).slice(2), file: f, url: URL.createObjectURL(f) }))]);
   };
-  const clear = () => { setFile(null); setPreview(null); setBill(null); setErr(""); };
+  const drop = (k: string) => setPics((p) => { const x = p.find((y) => y.key === k); if (x?.file) URL.revokeObjectURL(x.url); return p.filter((y) => y.key !== k); });
+  const move = (k: string, dir: -1 | 1) => setPics((p) => { const i = p.findIndex((y) => y.key === k), j = i + dir; if (i < 0 || j < 0 || j >= p.length) return p; const q = [...p]; [q[i], q[j]] = [q[j], q[i]]; return q; });
   const submit = async (x: FormEvent) => {
     x.preventDefault();
-    let path = bill;
-    if (file) {
-      setBusy(true); setErr("");
-      try { path = await uploadBill(file); }
-      catch (er) { setErr("Tải ảnh lỗi: " + (er instanceof Error ? er.message : "thử lại")); setBusy(false); return; }
-      setBusy(false);
+    setErr("");
+    const news = pics.filter((p) => p.file);
+    let done = 0;
+    if (news.length) setBusy(`Đang tải ảnh 0/${news.length}…`);
+    const up: string[] = [];
+    try {
+      const paths = await Promise.all(pics.map(async (p) => {
+        if (p.path) return p.path;
+        const r = await uploadBill(p.file!);
+        up.push(r); done++; setBusy(`Đang tải ảnh ${done}/${news.length}…`);
+        return r;
+      }));
+      setBusy("");
+      onSubmit({ id: e.id, category: cat, amount: Number(a) || 0, spent_on: date, note: note.trim(), bills: paths });
+    } catch (er) {
+      removeBills(up).catch(() => {});
+      setBusy(""); setErr("Tải ảnh lỗi: " + (er instanceof Error ? er.message : "thử lại"));
     }
-    onSubmit({ id: e.id, category: cat, amount: Number(a) || 0, spent_on: date, note: note.trim(), bill: path });
   };
   return (
     <form className="sform" onSubmit={submit}>
@@ -378,25 +390,36 @@ function ExpenseForm({ d, e, onSubmit }: { d: AdminData; e: Partial<AdminExpense
         <label className="f">Ngày<input type="date" required value={date} onChange={(x) => setDate(x.target.value)} /></label>
       </div>
       <label className="f">Ghi chú<input maxLength={120} value={note} onChange={(x) => setNote(x.target.value)} placeholder="VD: sân 2 trận" /></label>
-      <div className="f">Ảnh bill <small className="hint" style={{ margin: 0 }}>(không bắt buộc · cả đội xem được)</small>
-        {shown ? (
-          <div className="billpick">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shown} alt="Ảnh bill" />
-            <div className="bpa">
-              <label className="btn g sm">Đổi ảnh<input type="file" accept="image/*" hidden onChange={(x) => { pick(x.target.files?.[0]); x.target.value = ""; }} /></label>
-              <button type="button" className="btn g sm" onClick={clear}>Bỏ ảnh</button>
-            </div>
+      <div className="f">Ảnh bill <small className="hint" style={{ margin: 0 }}>(không bắt buộc · tối đa {MAX_BILLS} ảnh · cả đội xem được)</small>
+        {pics.length ? (
+          <div className="billgrid">
+            {pics.map((p, k) => (
+              <div className="bth" key={p.key}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.url} alt={`Ảnh bill ${k + 1}`} />
+                <span className="bix">{k + 1}</span>
+                <button type="button" className="bdel" onClick={() => drop(p.key)} aria-label={`Bỏ ảnh ${k + 1}`}><I n="x" /></button>
+                {pics.length > 1 && <div className="bmv">
+                  <button type="button" onClick={() => move(p.key, -1)} disabled={k === 0} aria-label="Đưa lên trước"><I n="chev" className="l" /></button>
+                  <button type="button" onClick={() => move(p.key, 1)} disabled={k === pics.length - 1} aria-label="Đưa ra sau"><I n="chev" /></button>
+                </div>}
+              </div>
+            ))}
+            {left > 0 && (
+              <label className="badd"><I n="plus" /><span>Thêm ảnh</span>
+                <input type="file" accept="image/*" multiple hidden onChange={(x) => { pick(x.target.files); x.target.value = ""; }} />
+              </label>
+            )}
           </div>
         ) : (
           <label className="billdrop">
-            <I n="receipt" /><span><b>Chụp hoặc chọn ảnh bill</b><small>JPG/PNG, tự thu nhỏ trước khi tải lên</small></span>
-            <input type="file" accept="image/*" hidden onChange={(x) => { pick(x.target.files?.[0]); x.target.value = ""; }} />
+            <I n="receipt" /><span><b>Chụp hoặc chọn ảnh bill</b><small>Chọn được nhiều ảnh cùng lúc · tự thu nhỏ trước khi tải lên</small></span>
+            <input type="file" accept="image/*" multiple hidden onChange={(x) => { pick(x.target.files); x.target.value = ""; }} />
           </label>
         )}
         {err && <span className="ferr">{err}</span>}
       </div>
-      <button className="btn y" disabled={busy}>{busy ? "Đang tải ảnh…" : e.id ? "Lưu" : "Ghi chi"}</button>
+      <button className="btn y" disabled={!!busy}>{busy || (e.id ? "Lưu" : "Ghi chi")}</button>
     </form>
   );
 }

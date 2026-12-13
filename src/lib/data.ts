@@ -37,7 +37,7 @@ function toPublic(d: AdminData): PublicSnapshot {
     finesPaid: d.fines.filter((f) => f.paid).map((f) => ({ m: f.member_id, amt: f.amount, date: f.paid_on ?? f.fined_on })),
     expenses: [...d.expenses]
       .sort((a, b) => b.spent_on.localeCompare(a.spent_on))
-      .map((e) => ({ id: e.id, date: e.spent_on, cat: e.category, amt: e.amount, note: e.note, bill: e.bill ?? null })),
+      .map((e) => ({ id: e.id, date: e.spent_on, cat: e.category, amt: e.amount, note: e.note, bills: e.bills ?? [] })),
   };
 }
 
@@ -106,7 +106,7 @@ export async function fetchAdmin(): Promise<AdminData> {
     c.from("members").select("id,name,shirt_no,shirt_size,active,token").order("shirt_no", { nullsFirst: false }),
     c.from("dues").select("id,member_id,quarter,amount,paid_on"),
     c.from("fines").select("id,member_id,reason,amount,fined_on,paid,paid_on").order("fined_on", { ascending: false }),
-    c.from("expenses").select("id,spent_on,category,amount,note,bill").order("spent_on", { ascending: false }),
+    c.from("expenses").select("id,spent_on,category,amount,note,bills").order("spent_on", { ascending: false }),
   ]);
   for (const r of [s, m, du, f, e]) fail(r.error);
   return {
@@ -155,9 +155,10 @@ export async function uploadBill(file: File): Promise<string> {
   return path;
 }
 
-export async function removeBill(path?: string | null) {
-  if (!path || isDemo || /^(blob:|data:|https?:)/.test(path)) return;
-  await sb().storage.from(BUCKET).remove([path]);
+export async function removeBills(paths: string[]) {
+  const ps = paths.filter((p) => p && !/^(blob:|data:|https?:)/.test(p));
+  if (!ps.length || isDemo) return;
+  await sb().storage.from(BUCKET).remove(ps);
 }
 
 export const admin = {
