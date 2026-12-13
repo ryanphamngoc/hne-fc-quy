@@ -70,6 +70,7 @@ create table if not exists public.admins (
 create index if not exists dues_quarter_idx on public.dues (quarter);
 create index if not exists fines_member_idx on public.fines (member_id);
 create index if not exists expenses_spent_idx on public.expenses (spent_on);
+create index if not exists dues_member_idx on public.dues (member_id);
 
 -- ---------- Hàm kiểm tra quyền ----------
 create or replace function public.is_admin()
@@ -90,12 +91,12 @@ declare t text;
 begin
   foreach t in array array['settings','members','dues','fines','expenses'] loop
     execute format('drop policy if exists admin_all on public.%I', t);
-    execute format('create policy admin_all on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t);
+    execute format('create policy admin_all on public.%I for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()))', t);
   end loop;
 end $$;
 
 drop policy if exists admin_read_self on public.admins;
-create policy admin_read_self on public.admins for select to authenticated using (user_id = auth.uid());
+create policy admin_read_self on public.admins for select to authenticated using (user_id = (select auth.uid()));
 
 -- Quyền ở mức bảng (dự án Supabase mới yêu cầu grant rõ ràng)
 revoke all on public.settings, public.members, public.dues, public.fines, public.expenses, public.admins from anon;
@@ -148,6 +149,7 @@ as $$ select count(*)::int from members $$;
 revoke all on function public.public_snapshot(), public.member_snapshot(uuid), public.keepalive(), public.is_admin() from public;
 grant execute on function public.public_snapshot(), public.member_snapshot(uuid), public.keepalive() to anon, authenticated;
 grant execute on function public.is_admin() to authenticated;
+revoke execute on function public.is_admin() from anon;
 
 -- =====================================================================
 -- SAU KHI CHẠY XONG:
