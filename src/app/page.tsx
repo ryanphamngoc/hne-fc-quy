@@ -5,6 +5,7 @@ import BankCard from "@/components/BankCard";
 import { activeMembers, inQ, outQ, paidMap, useFund } from "@/components/Fund";
 import { I, Jersey } from "@/components/icons";
 import { fetchMe, isDemo } from "@/lib/data";
+import { useRefraction } from "@/components/liquid";
 import type { MeSnapshot } from "@/lib/types";
 import { dm, fk, fmt, qOf, qShort, sum, TOKEN_KEY } from "@/lib/util";
 
@@ -17,6 +18,8 @@ export default function Overview() {
   const [me, setMe] = useState<{ token: string; data: MeSnapshot } | null>(null);
   const [showBank, setShowBank] = useState(false);
   const balRef = useRef<HTMLSpanElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  useRefraction(heroRef, { radius: 30, strength: 36, blur: 14 }, !!pub);
 
   useEffect(() => {
     let t: string | null = null;
@@ -66,7 +69,7 @@ export default function Overview() {
   return (
     <section className="panel on ov">
       {/* Số dư — câu hỏi đầu tiên của mọi người */}
-      <div className="score a-hero">
+      <div className="score a-hero" ref={heroRef}>
         <div className="bal">
           <span className="lbl">Số dư quỹ hiện tại</span>
           <span className="num big" ref={balRef}>{fmt(balance)}</span>

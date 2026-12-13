@@ -289,3 +289,30 @@ button.row{cursor:pointer}
  --w-haze:light-dark(#eef6ea,#0b1d15);
 }
 html{background:light-dark(#2f8f43,#0a3a1c)}
+
+/* ---- Liquid Glass: giọt kính, bấm nảy, vệt sáng theo hướng ---- */
+.nav .wrap{position:relative}
+.nav .drop{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;
+ background:var(--glass3);box-shadow:var(--hi),0 4px 16px rgba(0,0,0,.14),inset 0 0 0 .5px rgba(255,255,255,.5);
+ transition:transform .6s cubic-bezier(.3,1.35,.45,1),width .5s cubic-bezier(.3,1.2,.45,1),height .5s;will-change:transform}
+.nav .drop::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(80% 60% at 30% 10%,rgba(255,255,255,.55),transparent 60%);opacity:.7}
+.nav .drop.mv{animation:blob .56s cubic-bezier(.3,1.2,.45,1)}
+@keyframes blob{0%{scale:1 1}30%{scale:1.18 .84}60%{scale:.95 1.05}100%{scale:1 1}}
+.nav a{position:relative;z-index:1}
+.nav a[aria-current]{background:transparent!important;box-shadow:none!important}
+@media(min-width:1100px){.nav .drop{border-radius:12px}}
+@media(max-width:760px){.nav .drop{border-radius:26px}}
+/* vệt sáng trên viền kính xoay theo --la */
+.score::after,.tile::after,.card::after,.list::after,.chips::after,.qsw::after,.sheet::after,.selbar::after,.nav .wrap::after,.toast::after,.btn.g::after,.btn::after,.icon::after,.ro::after{
+ background:linear-gradient(var(--la,140deg),light-dark(rgba(255,255,255,1),rgba(255,255,255,.75)) 0%,rgba(255,255,255,.08) 26%,rgba(255,255,255,0) 50%,rgba(255,255,255,.06) 74%,light-dark(rgba(255,255,255,.85),rgba(255,255,255,.42)) 100%)}
+/* bấm nảy như thạch */
+.btn,.tile,.chip,.pk,.qsw button,.nav a,.dot,.ck{transition:transform .55s cubic-bezier(.34,1.56,.64,1),background .3s,box-shadow .3s,filter .2s}
+.btn:active,.chip:active,.pk:active,.qsw button:active,.dot:active{transform:scale(.9)}
+.tile:active,a.tile:active{transform:scale(.96)}
+.nav a:active{transform:scale(.88)}
+button.row{transition:transform .5s cubic-bezier(.34,1.56,.64,1),background .25s}
+button.row:active{transform:scale(.985)}
+/* khi có khúc xạ: kính trong hơn để thấy rõ hiệu ứng */
+.refract{background:light-dark(rgba(255,255,255,.28),rgba(40,40,48,.22))!important}
+@media(max-width:760px){.nav .wrap.refract{background:light-dark(rgba(255,255,255,.42),rgba(30,30,34,.38))!important}}
+@media (prefers-reduced-motion:reduce){.nav .drop{transition:none}}

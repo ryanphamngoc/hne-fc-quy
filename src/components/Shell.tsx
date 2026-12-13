@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLiquidLight, useRefraction } from "./liquid";
 import Ball from "./Ball";
 import { I, IconSprite } from "./icons";
 import { useFund } from "./Fund";
@@ -97,6 +98,30 @@ export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { signedIn, pub, balance, q } = useFund();
   const items = signedIn ? [...NAV, { href: "/quan-ly", label: "Quản lý", icon: "sliders" }] : NAV;
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [drop, setDrop] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [moving, setMoving] = useState(false);
+  const first = useRef(true);
+  useLiquidLight();
+  useRefraction(wrapRef, { radius: 30, strength: 46, blur: 12 });
+
+  // Giọt kính trượt tới tab đang chọn
+  const measure = () => {
+    const a = wrapRef.current?.querySelector<HTMLElement>("a[aria-current]");
+    setDrop(a ? { x: a.offsetLeft, y: a.offsetTop, w: a.offsetWidth, h: a.offsetHeight } : null);
+  };
+  useLayoutEffect(() => {
+    measure();
+    if (first.current) { first.current = false; return; }
+    setMoving(true);
+    const t = setTimeout(() => setMoving(false), 560);
+    return () => clearTimeout(t);
+  }, [path, signedIn]);
+  useEffect(() => {
+    const ro = new ResizeObserver(measure);
+    if (wrapRef.current) ro.observe(wrapRef.current);
+    return () => ro.disconnect();
+  }, []);
   const active = (h: string) => (h === "/" ? path === "/" : path.startsWith(h) || (h === "/cua-toi" && path.startsWith("/me")));
   return (
     <>
@@ -104,7 +129,8 @@ export default function Shell({ children }: { children: ReactNode }) {
       <Wallpaper />
       <Header />
       <nav className="nav" aria-label="Mục chính">
-        <div className="wrap">
+        <div className="wrap" ref={wrapRef}>
+          {drop && <span className={"drop" + (moving ? " mv" : "")} aria-hidden="true" style={{ transform: `translate(${drop.x}px,${drop.y}px)`, width: drop.w, height: drop.h }} />}
           <span className="side">HNE FC · Quỹ đội</span>
           {items.map((it) => (
             <Link key={it.href} href={it.href} aria-current={active(it.href) ? "page" : undefined}>
