@@ -60,6 +60,7 @@ create table if not exists public.expenses (
   category   text not null check (length(category) between 1 and 40),
   amount     integer not null check (amount >= 0),
   note       text not null default '' check (length(note) <= 120),
+  bill       text,
   created_at timestamptz not null default now()
 );
 
@@ -124,7 +125,7 @@ as $$
       from dues), '[]'::jsonb),
     'finesPaid', coalesce((select jsonb_agg(jsonb_build_object('m', member_id, 'amt', amount, 'date', coalesce(paid_on, fined_on)))
       from fines where paid), '[]'::jsonb),
-    'expenses', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'date', spent_on, 'cat', category, 'amt', amount, 'note', note) order by spent_on desc)
+    'expenses', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'date', spent_on, 'cat', category, 'amt', amount, 'note', note, 'bill', bill) order by spent_on desc)
       from expenses), '[]'::jsonb)
   )
 $$;

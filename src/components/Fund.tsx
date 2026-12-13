@@ -4,7 +4,7 @@ import { fetchPublic, currentEmail } from "@/lib/data";
 import type { PublicSnapshot } from "@/lib/types";
 import { collectQ, qOf, qShort, sum, today } from "@/lib/util";
 
-export type LedgerRow = { date: string; t: string; who: string; a: number; bal: number };
+export type LedgerRow = { date: string; t: string; who: string; a: number; bal: number; bill?: string | null };
 
 type Toast = { msg: string; undo?: () => Promise<void> | void } | null;
 
@@ -69,7 +69,7 @@ export function FundProvider({ children }: { children: ReactNode }) {
     const rows = [
       ...pub.dues.map((d) => ({ date: d.date, t: "Đóng quỹ " + qShort(d.q), who: name(d.m), a: d.amt })),
       ...pub.finesPaid.map((f) => ({ date: f.date, t: "Nộp phạt", who: name(f.m), a: f.amt })),
-      ...pub.expenses.map((e) => ({ date: e.date, t: e.cat, who: e.note || "", a: -e.amt })),
+      ...pub.expenses.map((e) => ({ date: e.date, t: e.cat, who: e.note || "", a: -e.amt, bill: e.bill })),
     ].sort((a, b) => a.date.localeCompare(b.date));
     let run = Number(pub.settings.opening) || 0;
     const ledger = rows.map((r) => ({ ...r, bal: (run += r.a) }));

@@ -37,7 +37,7 @@ function toPublic(d: AdminData): PublicSnapshot {
     finesPaid: d.fines.filter((f) => f.paid).map((f) => ({ m: f.member_id, amt: f.amount, date: f.paid_on ?? f.fined_on })),
     expenses: [...d.expenses]
       .sort((a, b) => b.spent_on.localeCompare(a.spent_on))
-      .map((e) => ({ id: e.id, date: e.spent_on, cat: e.category, amt: e.amount, note: e.note })),
+      .map((e) => ({ id: e.id, date: e.spent_on, cat: e.category, amt: e.amount, note: e.note, bill: e.bill ?? null })),
   };
 }
 
@@ -106,7 +106,7 @@ export async function fetchAdmin(): Promise<AdminData> {
     c.from("members").select("id,name,shirt_no,shirt_size,active,token").order("shirt_no", { nullsFirst: false }),
     c.from("dues").select("id,member_id,quarter,amount,paid_on"),
     c.from("fines").select("id,member_id,reason,amount,fined_on,paid,paid_on").order("fined_on", { ascending: false }),
-    c.from("expenses").select("id,spent_on,category,amount,note").order("spent_on", { ascending: false }),
+    c.from("expenses").select("id,spent_on,category,amount,note,bill").order("spent_on", { ascending: false }),
   ]);
   for (const r of [s, m, du, f, e]) fail(r.error);
   return {
@@ -116,6 +116,48 @@ export async function fetchAdmin(): Promise<AdminData> {
     fines: f.data as AdminFine[],
     expenses: e.data as AdminExpense[],
   };
+}
+
+/* ------------------------- Ảnh bill ------------------------- */
+const BUCKET = "bills";
+/** Đường dẫn trong bucket → URL ảnh công khai (demo: blob URL giữ nguyên). */
+export function billUrl(path?: string | null) {
+  if (!path) return null;
+  if (/^(blob:|data:|https?:)/.test(path)) return path;
+  if (isDemo) return null;
+  return sb().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Thu nhỏ ảnh trước khi tải lên: cạnh dài tối đa 1600px, JPEG ~0.82 (bill chụp điện thoại 4–8MB → ~200–400KB). */
+async function shrink(file: File): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const g = cv.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
+    bmp.close?.();
+    const out = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/jpeg", 0.82));
+    if (out) return out;
+  } catch { /* trình duyệt không đọc được định dạng → gửi file gốc */ }
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Ảnh không hỗ trợ, hãy chọn JPG/PNG");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Ảnh quá 5MB");
+  return file;
+}
+
+export async function uploadBill(file: File): Promise<string> {
+  const blob = await shrink(file);
+  if (isDemo) return URL.createObjectURL(blob);
+  const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+  const path = `${new Date().toISOString().slice(0, 7)}/${uid()}.${ext}`;
+  const { error } = await sb().storage.from(BUCKET).upload(path, blob, { contentType: blob.type || "image/jpeg", cacheControl: "31536000", upsert: false });
+  fail(error);
+  return path;
+}
+
+export async function removeBill(path?: string | null) {
+  if (!path || isDemo || /^(blob:|data:|https?:)/.test(path)) return;
+  await sb().storage.from(BUCKET).remove([path]);
 }
 
 export const admin = {

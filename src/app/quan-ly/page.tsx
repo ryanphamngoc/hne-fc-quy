@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useFund } from "@/components/Fund";
 import Sheet from "@/components/Sheet";
+import BillBtn from "@/components/Bill";
 import { I, Jersey } from "@/components/icons";
-import { admin, changePassword, currentEmail, fetchAdmin, isAdmin, isDemo, signIn, signOut } from "@/lib/data";
+import { admin, billUrl, removeBill, uploadBill, changePassword, currentEmail, fetchAdmin, isAdmin, isDemo, signIn, signOut } from "@/lib/data";
 import { SIZES, type AdminData, type AdminExpense, type AdminMember, type AdminSettings } from "@/lib/types";
 import { collectQ, dm, fineColor, fk, fmt, norm, qLabel, qShift, qShort, sum, today } from "@/lib/util";
 
@@ -319,14 +320,21 @@ function Expenses({ d, q, run }: P) {
           <div className="row" key={e.id}>
             <span className="lg out" aria-hidden="true">−</span>
             <span className="who"><b>{e.category}</b><small>{dm(e.spent_on)}{e.note ? " · " + e.note : ""}</small></span>
+            <BillBtn path={e.bill} title={e.category} />
             <span className="amt">−{fmt(e.amount)}</span>
             <span className="acts"><button className="btn g sm" onClick={() => setEdit(e)}>Sửa</button>
-              <Confirm onConfirm={() => run(() => admin.deleteExpense(e.id), "Đã xoá khoản chi", () => admin.saveExpense({ spent_on: e.spent_on, category: e.category, amount: e.amount, note: e.note }))} ask="Xoá? Bấm lại">Xoá</Confirm></span>
+              <Confirm onConfirm={() => run(() => admin.deleteExpense(e.id), "Đã xoá khoản chi", () => admin.saveExpense({ spent_on: e.spent_on, category: e.category, amount: e.amount, note: e.note, bill: e.bill ?? null }))} ask="Xoá? Bấm lại">Xoá</Confirm></span>
           </div>
         )) : <div className="empty">Chưa có khoản chi trong quý.</div>}
       </div>
       <Sheet title={edit?.id ? "Sửa khoản chi" : "Ghi khoản chi"} open={!!edit} onClose={() => setEdit(null)}>
-        {edit && <ExpenseForm d={d} e={edit} onSubmit={async (v) => { if (await run(() => admin.saveExpense(v), edit.id ? "Đã lưu" : "Đã ghi khoản chi")) setEdit(null); }} />}
+        {edit && <ExpenseForm d={d} e={edit} onSubmit={async (v) => {
+          const old = edit.bill ?? null;
+          if (await run(() => admin.saveExpense(v), edit.id ? "Đã lưu" : "Đã ghi khoản chi")) {
+            if (old && old !== v.bill) removeBill(old).catch(() => {});
+            setEdit(null);
+          }
+        }} />}
       </Sheet>
     </>
   );
@@ -337,15 +345,58 @@ function ExpenseForm({ d, e, onSubmit }: { d: AdminData; e: Partial<AdminExpense
   const [a, setA] = useState(e.amount ? String(e.amount) : "");
   const [date, setDate] = useState(e.spent_on ?? today());
   const [note, setNote] = useState(e.note ?? "");
+  const [bill, setBill] = useState<string | null>(e.bill ?? null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const shown = preview ?? billUrl(bill);
+  const pick = (f?: File | null) => {
+    setErr("");
+    if (!f) return;
+    if (!f.type.startsWith("image/") && !/\.(heic|heif)$/i.test(f.name)) { setErr("Chỉ nhận file ảnh"); return; }
+    setFile(f); setPreview(URL.createObjectURL(f));
+  };
+  const clear = () => { setFile(null); setPreview(null); setBill(null); setErr(""); };
+  const submit = async (x: FormEvent) => {
+    x.preventDefault();
+    let path = bill;
+    if (file) {
+      setBusy(true); setErr("");
+      try { path = await uploadBill(file); }
+      catch (er) { setErr("Tải ảnh lỗi: " + (er instanceof Error ? er.message : "thử lại")); setBusy(false); return; }
+      setBusy(false);
+    }
+    onSubmit({ id: e.id, category: cat, amount: Number(a) || 0, spent_on: date, note: note.trim(), bill: path });
+  };
   return (
-    <form className="sform" onSubmit={(x) => { x.preventDefault(); onSubmit({ id: e.id, category: cat, amount: Number(a) || 0, spent_on: date, note: note.trim() }); }}>
+    <form className="sform" onSubmit={submit}>
       <div className="f">Hạng mục<div className="pick">{cats.map((c) => <button type="button" key={c} className="pk" aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}</div></div>
       <div className="two">
         <label className="f">Số tiền (đ)<input type="number" min={0} step={1000} inputMode="numeric" required value={a} onChange={(x) => setA(x.target.value)} /></label>
         <label className="f">Ngày<input type="date" required value={date} onChange={(x) => setDate(x.target.value)} /></label>
       </div>
       <label className="f">Ghi chú<input maxLength={120} value={note} onChange={(x) => setNote(x.target.value)} placeholder="VD: sân 2 trận" /></label>
-      <button className="btn y">{e.id ? "Lưu" : "Ghi chi"}</button>
+      <div className="f">Ảnh bill <small className="hint" style={{ margin: 0 }}>(không bắt buộc · cả đội xem được)</small>
+        {shown ? (
+          <div className="billpick">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={shown} alt="Ảnh bill" />
+            <div className="bpa">
+              <label className="btn g sm">Đổi ảnh<input type="file" accept="image/*" hidden onChange={(x) => { pick(x.target.files?.[0]); x.target.value = ""; }} /></label>
+              <button type="button" className="btn g sm" onClick={clear}>Bỏ ảnh</button>
+            </div>
+          </div>
+        ) : (
+          <label className="billdrop">
+            <I n="receipt" /><span><b>Chụp hoặc chọn ảnh bill</b><small>JPG/PNG, tự thu nhỏ trước khi tải lên</small></span>
+            <input type="file" accept="image/*" hidden onChange={(x) => { pick(x.target.files?.[0]); x.target.value = ""; }} />
+          </label>
+        )}
+        {err && <span className="ferr">{err}</span>}
+      </div>
+      <button className="btn y" disabled={busy}>{busy ? "Đang tải ảnh…" : e.id ? "Lưu" : "Ghi chi"}</button>
     </form>
   );
 }

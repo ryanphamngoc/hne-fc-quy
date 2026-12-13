@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useFund } from "@/components/Fund";
 import { I } from "@/components/icons";
+import BillBtn from "@/components/Bill";
 import { dm, fmt, norm, qLabel, qOf, sum } from "@/lib/util";
 
 export default function Ledger() {
@@ -45,6 +46,7 @@ export default function Ledger() {
           <div className="row" key={i}>
             <span className={"lg " + (x.a < 0 ? "out" : "in")} aria-hidden="true">{x.a < 0 ? "−" : "+"}</span>
             <span className="who"><b>{x.t}{x.who ? " · " + x.who : ""}</b><small>{dm(x.date)} · số dư {fmt(x.bal)}</small></span>
+            <BillBtn path={x.bill} title={x.t} />
             <span className={"amt" + (x.a < 0 ? "" : " plus")}>{x.a < 0 ? "−" : "+"}{fmt(Math.abs(x.a))}</span>
           </div>
         )) : <div className="empty">{s ? "Không tìm thấy." : "Chưa có giao dịch."}</div>}

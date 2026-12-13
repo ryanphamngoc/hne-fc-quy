@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import BankCard from "@/components/BankCard";
+import BillBtn from "@/components/Bill";
 import { activeMembers, inQ, outQ, paidMap, useFund } from "@/components/Fund";
 import { I, Jersey } from "@/components/icons";
 import { fetchMe, isDemo } from "@/lib/data";
@@ -100,7 +101,7 @@ export default function Overview() {
       <div className="card a-recent">
         <div className="ch"><I n="receipt" /><h3>Chi gần đây</h3><Link className="btn g sm sp" href="/thu-chi">Xem hết</Link></div>
         {recent.length ? recent.map((e) => (
-          <div className="kv" key={e.id}><span>{dm(e.date)} · {e.cat}{e.note ? " · " + e.note : ""}</span><b>{fmt(e.amt)}</b></div>
+          <div className="kv" key={e.id}><span>{dm(e.date)} · {e.cat}{e.note ? " · " + e.note : ""}</span><span className="kvr"><BillBtn path={e.bill} title={e.cat} /><b>{fmt(e.amt)}</b></span></div>
         )) : <p className="hint">Chưa có khoản chi.</p>}
       </div>
 

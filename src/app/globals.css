@@ -320,3 +320,22 @@ button.row:active{transform:scale(.985)}
 .qrdl{display:flex;justify-content:center;margin:-2px 0 10px}
 
 .qsw.mini{margin-left:0;padding:2px}.qsw.mini button{width:34px;height:34px}.ch .qsw.mini{margin-left:auto}
+
+/* ---------- Ảnh bill ---------- */
+.billbtn{display:inline-flex;align-items:center;gap:4px;flex:none;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line,rgba(0,0,0,.12));background:var(--glass-2,rgba(255,255,255,.55));color:inherit;font:600 12.5px/1 inherit;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.billbtn svg{width:15px;height:15px}
+.billbtn:active{transform:scale(.95)}
+.kvr{display:inline-flex;align-items:center;gap:8px;flex:none}
+.billview{border-radius:16px;overflow:hidden;background:rgba(0,0,0,.04);max-height:70vh;display:flex;justify-content:center}
+.billview img{display:block;max-width:100%;max-height:70vh;object-fit:contain}
+.billdrop{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;border:1.5px dashed var(--line,rgba(0,0,0,.2));cursor:pointer;min-height:56px}
+.billdrop svg{width:24px;height:24px;flex:none;opacity:.75}
+.billdrop span{display:flex;flex-direction:column;gap:2px;font-weight:400}
+.billdrop small{opacity:.65;font-size:12.5px}
+.billpick{display:flex;gap:12px;align-items:center}
+.billpick img{width:88px;height:88px;object-fit:cover;border-radius:14px;border:1px solid var(--line,rgba(0,0,0,.12))}
+.billpick .bpa{display:flex;flex-direction:column;gap:8px}
+.billpick label.btn{cursor:pointer}
+.ferr{color:#d33;font-size:13px}
+@media(max-width:520px){.row .billbtn{width:32px;padding:0;justify-content:center}.row .billbtn .bt{display:none}.row .billbtn svg{width:16px;height:16px}}
+@media(max-width:600px){.row:has(.billbtn) .who{flex-basis:calc(100% - 210px)}}
