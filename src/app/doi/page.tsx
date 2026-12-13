@@ -5,7 +5,7 @@ import { I, Jersey } from "@/components/icons";
 import { norm, qShort } from "@/lib/util";
 
 export default function Roster() {
-  const { pub, q } = useFund();
+  const { pub, dueQ: q } = useFund();
   const [s, setS] = useState("");
   if (!pub) return null;
   const pm = paidMap(pub, q);

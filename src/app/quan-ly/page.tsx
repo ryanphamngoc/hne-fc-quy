@@ -5,7 +5,7 @@ import Sheet from "@/components/Sheet";
 import { I, Jersey } from "@/components/icons";
 import { admin, changePassword, currentEmail, fetchAdmin, isAdmin, isDemo, signIn, signOut } from "@/lib/data";
 import { SIZES, type AdminData, type AdminExpense, type AdminMember, type AdminSettings } from "@/lib/types";
-import { dm, fineColor, fk, fmt, norm, qLabel, qShort, sum, today } from "@/lib/util";
+import { collectQ, dm, fineColor, fk, fmt, norm, qLabel, qShift, qShort, sum, today } from "@/lib/util";
 
 type Tab = "thu" | "phat" | "chi" | "tv" | "nhac" | "cd";
 const TABS: [Tab, string][] = [["thu", "Thu quỹ"], ["phat", "Phạt"], ["chi", "Khoản chi"], ["tv", "Thành viên"], ["nhac", "Nhắc nhở"], ["cd", "Cài đặt"]];
@@ -73,7 +73,7 @@ function Login({ onDone }: { onDone: () => void }) {
 }
 
 function Console({ email, onSignOut }: { email: string; onSignOut: () => void }) {
-  const { q, reload, toast } = useFund();
+  const { q, dueQ, reload, toast } = useFund();
   const [d, setD] = useState<AdminData | null>(null);
   const [tab, setTab] = useState<Tab>("thu");
   const [err, setErr] = useState("");
@@ -100,6 +100,7 @@ function Console({ email, onSignOut }: { email: string; onSignOut: () => void })
   if (!d) return <section className="panel on"><div className="card"><p className="hint">Đang tải…</p></div></section>;
 
   const p = { d, q, run };
+  const pd = { d, q: dueQ, run };
   return (
     <section className="panel on">
       <div className="ph">
@@ -109,11 +110,11 @@ function Console({ email, onSignOut }: { email: string; onSignOut: () => void })
       <div className="chips wr" role="tablist" aria-label="Công cụ quản lý">
         {TABS.map(([k, l]) => <button key={k} className="chip" role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
       </div>
-      {tab === "thu" && <Dues {...p} />}
+      {tab === "thu" && <Dues {...pd} />}
       {tab === "phat" && <Fines {...p} />}
       {tab === "chi" && <Expenses {...p} />}
       {tab === "tv" && <Members {...p} />}
-      {tab === "nhac" && <Remind d={d} q={q} />}
+      {tab === "nhac" && <Remind d={d} q={dueQ} />}
       {tab === "cd" && <SettingsForm {...p} />}
     </section>
   );
@@ -141,6 +142,16 @@ function PasswordBtn() {
 }
 
 /* ---------------- Thu quỹ ---------------- */
+function DueQSwitch() {
+  const { dueQ, setDueQ } = useFund();
+  return (
+    <div className="tools" style={{ marginBottom: 8 }}>
+      <b style={{ fontSize: 17 }}>Thu quỹ {qLabel(dueQ)}</b>
+      <div className="qsw mini"><button onClick={() => setDueQ(qShift(dueQ, -1))} aria-label="Quý trước"><I n="chev" className="l" /></button><button onClick={() => setDueQ(qShift(dueQ, 1))} aria-label="Quý sau"><I n="chev" /></button></div>
+      {dueQ === collectQ() ? <span className="pill ok">Quý đang thu</span> : <button className="btn g sm" onClick={() => setDueQ(collectQ())}>Về quý đang thu</button>}
+    </div>
+  );
+}
 function Dues({ d, q, run }: P) {
   const fee = d.settings.fee;
   const [s, setS] = useState("");
@@ -177,7 +188,8 @@ function Dues({ d, q, run }: P) {
   const toggle = (id: string) => setSel((o) => { const n = new Set(o); n.has(id) ? n.delete(id) : n.add(id); return n; });
   return (
     <>
-      <p className="hint" style={{ margin: "-4px 0 12px" }}>{qLabel(q)} · mỗi người {fmt(fee)}. Bấm “Thu” khi đã nhận tiền.</p>
+      <DueQSwitch />
+      <p className="hint" style={{ margin: "-4px 0 12px" }}>Mỗi người {fmt(fee)}. Bấm “Thu” khi đã nhận tiền.</p>
       <DuesTools {...{ s, setS, f, setF, view, setView, sel, setSel }} />
       <div className="list">
         {act.length ? act.map((m) => {

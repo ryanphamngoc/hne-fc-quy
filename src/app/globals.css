@@ -318,3 +318,5 @@ button.row:active{transform:scale(.985)}
 @media (prefers-reduced-motion:reduce){.nav .drop{transition:none}}
 
 .qrdl{display:flex;justify-content:center;margin:-2px 0 10px}
+
+.qsw.mini{margin-left:0;padding:2px}.qsw.mini button{width:34px;height:34px}.ch .qsw.mini{margin-left:auto}

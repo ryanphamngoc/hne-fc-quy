@@ -7,14 +7,14 @@ import { I, Jersey } from "@/components/icons";
 import { fetchMe, isDemo } from "@/lib/data";
 import { useRefraction } from "@/components/liquid";
 import type { MeSnapshot } from "@/lib/types";
-import { dm, fk, fmt, qOf, qShort, sum, TOKEN_KEY } from "@/lib/util";
+import { collectQ, dm, fk, fmt, qLabel, qOf, qShift, qShort, sum, today, TOKEN_KEY } from "@/lib/util";
 
 /** Bố cục Tổng quan
  *  Phone (1 cột, theo thứ tự cần biết):  Số dư → Khoản của tôi → Chi gần đây → Tiến độ quỹ → Đóng quỹ → Thu chi năm → Tổng kết năm
  *  Desktop (2 cột): trái = tiền đi đâu (chi gần đây, thu chi năm, tổng kết); phải = việc cần làm (tiến độ, đóng quỹ)
  */
 export default function Overview() {
-  const { pub, q, balance } = useFund();
+  const { pub, q, balance, dueQ, setDueQ } = useFund();
   const [me, setMe] = useState<{ token: string; data: MeSnapshot } | null>(null);
   const [showBank, setShowBank] = useState(false);
   const balRef = useRef<HTMLSpanElement>(null);
@@ -39,7 +39,7 @@ export default function Overview() {
   const s = pub.settings;
   const year = q.split("-Q")[0];
   const act = activeMembers(pub);
-  const pm = paidMap(pub, q);
+  const pm = paidMap(pub, dueQ);
   const paid = act.filter((m) => pm.has(m.id));
   const target = act.length * (Number(s.fee) || 0);
   const got = sum([...pm.values()], (d) => d.amt);
@@ -61,7 +61,7 @@ export default function Overview() {
   // Khoản của người đang xem (nếu máy này đã mở link riêng)
   let myDue = 0, myPaid = false;
   if (me) {
-    myPaid = me.data.dues.some((d) => d.q === q);
+    myPaid = me.data.dues.some((d) => d.q === dueQ);
     const pend = sum(me.data.fines.filter((f) => !f.paid), (f) => f.amt);
     myDue = (myPaid || !me.data.member.active ? 0 : Number(s.fee) || 0) + pend;
   }
@@ -77,7 +77,7 @@ export default function Overview() {
         </div>
         <div className="tiles">
           <a className="tile" href="#tien-do">
-            <span className="lbl">Đã đóng quỹ {qShort(q)}</span>
+            <span className="lbl">Đã đóng quỹ {qShort(dueQ)}</span>
             <span className="num">{paid.length}/{act.length}</span>
             <span className="pbar"><i style={{ width: `${act.length ? (paid.length / act.length) * 100 : 0}%` }} /></span>
             <span className="sub">{Math.round(pct)}% mục tiêu</span>
@@ -91,7 +91,7 @@ export default function Overview() {
       {me && (
         <Link href={`/me/${me.token}`} className={"card mebar a-me" + (myDue ? "" : " ok")}>
           <Jersey no={me.data.member.no} />
-          <span className="who"><b>{me.data.member.name}</b><small>{myDue ? `Cần đóng ${fmt(myDue)}` : `Đã đủ quỹ ${qShort(q)}, cảm ơn!`}</small></span>
+          <span className="who"><b>{me.data.member.name}</b><small>{myDue ? `Cần đóng ${fmt(myDue)} · quỹ ${qShort(dueQ)}${myDue > (Number(s.fee) || 0) ? " + phạt" : ""}` : `Đã đủ quỹ ${qShort(dueQ)}, cảm ơn!`}</small></span>
           <span className={"btn sm " + (myDue ? "y" : "g")}>{myDue ? "Đóng ngay" : "Xem"}<I n="chev" /></span>
         </Link>
       )}
@@ -106,7 +106,9 @@ export default function Overview() {
 
       {/* 2a. Tiến độ quỹ */}
       <div className="card a-prog" id="tien-do">
-        <div className="ch"><I n="heart" /><h3>Tiến độ quỹ {qShort(q)}</h3></div>
+        <div className="ch"><I n="heart" /><h3>Thu quỹ {qLabel(dueQ)}</h3>
+          <div className="qsw mini sp"><button onClick={() => setDueQ(qShift(dueQ, -1))} aria-label="Quý trước"><I n="chev" className="l" /></button><button onClick={() => setDueQ(qShift(dueQ, 1))} aria-label="Quý sau"><I n="chev" /></button></div></div>
+        {dueQ === collectQ() && <p className="hint" style={{ margin: "-4px 0 10px" }}>{dueQ === qOf(today()) ? "Đang thu quỹ quý này." : `Đang thu trước quỹ ${qLabel(dueQ)}.`}</p>}
         <div className="due">{fmt(got)}</div>
         <div className="hint">trên mục tiêu {fmt(target)} · {fk(s.fee)}/người</div>
         <div className="prog"><i style={{ width: `${pct}%` }} /></div>
@@ -118,7 +120,7 @@ export default function Overview() {
       <div className="card a-pay">
         <div className="ch"><I n="bank" /><h3>Đóng quỹ cho đội</h3>
           <button className="btn g sm sp" onClick={() => setShowBank((v) => !v)} aria-expanded={showBank}>{showBank ? "Thu gọn" : "Hiện QR"}</button></div>
-        {showBank ? <BankCard s={s} content={`HNE ${qShort(q)}`} /> : (
+        {showBank ? <BankCard s={s} content={`HNE ${qShort(dueQ)}`} /> : (
           <div className="kv"><span>{s.bankName || "Ngân hàng"}</span><b>{s.bankNo || "Chưa cập nhật"}</b></div>
         )}
         <p className="priv"><I n="user" /><span>{me ? <>Số tiền của riêng bạn và QR điền sẵn ở <Link href={`/me/${me.token}`} style={{ color: "inherit", fontWeight: 600 }}>trang của bạn</Link>.</> : <>Mỗi người có link riêng do thủ quỹ gửi để xem đúng số tiền cần đóng. Xem ở tab <Link href="/cua-toi" style={{ color: "inherit", fontWeight: 600 }}>Của tôi</Link>.</>}</span></p>

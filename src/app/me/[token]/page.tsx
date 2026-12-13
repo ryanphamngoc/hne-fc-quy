@@ -7,12 +7,12 @@ import { paidMap, useFund } from "@/components/Fund";
 import { I, Jersey } from "@/components/icons";
 import { fetchMe } from "@/lib/data";
 import type { MeSnapshot } from "@/lib/types";
-import { dm, fineColor, fk, fmt, qShort, sum, TOKEN_KEY } from "@/lib/util";
+import { dm, fineColor, fk, fmt, qLabel, qShort, sum, TOKEN_KEY } from "@/lib/util";
 
 export default function MyPage() {
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
-  const { pub, q } = useFund();
+  const { pub, dueQ: q } = useFund();
   const [me, setMe] = useState<MeSnapshot | null | undefined>(undefined);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export default function MyPage() {
             <div><h3>{m.name}</h3><span className="hint">{m.active ? "Đang đá" : "Đang tạm nghỉ"}</span></div>
             <button className="btn g sm" onClick={forget} style={{ marginLeft: "auto" }}>Không phải tôi</button>
           </div>
-          <div className="kv"><span>Quỹ {qShort(q)}</span><b>{d ? <span className="pill ok"><I n="check" />Đã đóng {dm(d.date)}</span> : !m.active ? <span className="pill wait">Không cần đóng</span> : <span className="pill wait">Chờ đóng {fk(s.fee)}</span>}</b></div>
+          <div className="kv"><span>Quỹ {qLabel(q)}</span><b>{d ? <span className="pill ok"><I n="check" />Đã đóng {dm(d.date)}</span> : !m.active ? <span className="pill wait">Không cần đóng</span> : <span className="pill wait">Chờ đóng {fk(s.fee)}</span>}</b></div>
           <div className="kv"><span>Phạt chờ nộp</span><b>{pend ? fmt(pend) : "Không có"}</b></div>
           <div className="kv"><span>Tổng đã đóng quỹ</span><b>{fmt(sum(me.dues, (x) => x.amt))} · {me.dues.length} quý</b></div>
           <p className="priv"><I n="users" /><span>Quý này đội đã có {paidCount} người đóng quỹ.</span></p>

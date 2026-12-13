@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { fetchPublic, currentEmail } from "@/lib/data";
 import type { PublicSnapshot } from "@/lib/types";
-import { qOf, qShort, sum, today } from "@/lib/util";
+import { collectQ, qOf, qShort, sum, today } from "@/lib/util";
 
 export type LedgerRow = { date: string; t: string; who: string; a: number; bal: number };
 
@@ -13,6 +13,9 @@ type Ctx = {
   error: string | null;
   q: string;
   setQ: (q: string) => void;
+  /** Quý đang thu quỹ (thông báo đóng quỹ cho thành viên) */
+  dueQ: string;
+  setDueQ: (q: string) => void;
   reload: () => Promise<void>;
   balance: number;
   ledger: LedgerRow[];
@@ -32,6 +35,7 @@ export function FundProvider({ children }: { children: ReactNode }) {
   const [pub, setPub] = useState<PublicSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState(() => qOf(today()));
+  const [dueQ, setDueQ] = useState(() => collectQ(today()));
   const [signedIn, setSignedIn] = useState(false);
   const [t, setT] = useState<Toast>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,7 +76,7 @@ export function FundProvider({ children }: { children: ReactNode }) {
     return { ledger, balance: run };
   }, [pub]);
 
-  const value: Ctx = { pub, error, q, setQ, reload, balance, ledger, signedIn, setSignedIn, toast };
+  const value: Ctx = { pub, error, q, setQ, dueQ, setDueQ, reload, balance, ledger, signedIn, setSignedIn, toast };
   return (
     <FundCtx.Provider value={value}>
       {children}

@@ -52,3 +52,11 @@ export const fineColor = (r: string) => (/đỏ/i.test(r) ? "r" : /vàng/i.test(
 
 /** Khoá localStorage lưu link riêng của thành viên trên máy này. */
 export const TOKEN_KEY = "hne_me_token";
+
+/** Quý đang thu quỹ: tháng đầu quý thì thu quý hiện tại, 2 tháng sau thì thu trước quý kế tiếp.
+ *  VD: tháng 10 → Q4; tháng 11, 12 → Q1 năm sau. */
+export const collectQ = (s?: string | null) => {
+  const d = String(s || today()).slice(0, 10);
+  const m = Number(d.split("-")[1]);
+  return (m - 1) % 3 === 0 ? qOf(d) : qShift(qOf(d), 1);
+};
