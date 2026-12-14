@@ -55,6 +55,9 @@ export const fineColor = (r: string) => (/đỏ/i.test(r) ? "r" : /vàng/i.test(
 export const payCode = (no: number | null | undefined, q: string | null) =>
   no == null ? null : q ? `HNE${no} Q${q.slice(-1)} ${q.slice(2, 4)}` : `HNE${no} PHAT`;
 
+/** Tên đã chọn ở khối "Đóng quỹ cho đội" (máy chưa mở link riêng) */
+export const PICK_KEY = "hne_pick_member";
+
 export const TOKEN_KEY = "hne_me_token";
 
 /** Quý đang thu quỹ: tháng đầu quý thì thu quý hiện tại, 2 tháng sau thì thu trước quý kế tiếp.

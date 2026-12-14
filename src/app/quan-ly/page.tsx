@@ -618,7 +618,7 @@ function Remind({ d, q }: { d: AdminData; q: string }) {
   const act = activeOf(d);
   const paid = new Set(d.dues.filter((x) => x.quarter === q).map((x) => x.member_id));
   const un = act.filter((m) => !paid.has(m.id));
-  const bank = s.bank_no ? `\nChuyển khoản: ${[s.bank_name, s.bank_no, s.bank_holder].filter(Boolean).join(" · ")}\nNội dung: HNE ${qShort(q)} + tên` : "";
+  const bank = s.bank_no ? `\nChuyển khoản: ${[s.bank_name, s.bank_no, s.bank_holder].filter(Boolean).join(" · ")}\nNội dung: HNE<số áo> Q${q.slice(-1)} ${q.slice(2, 4)} (VD áo số 11: ${payCode(11, q)})` : "";
   const site = typeof window !== "undefined" ? `\nXem quỹ: ${window.location.origin}` : "";
   let text: string;
   if (mode === "soft") {
@@ -630,8 +630,8 @@ function Remind({ d, q }: { d: AdminData; q: string }) {
     d.fines.filter((x) => !x.paid).forEach((x) => (owe[x.member_id] = (owe[x.member_id] || 0) + x.amount));
     const ol = Object.entries(owe).sort((a, b) => b[1] - a[1]);
     text = [`[${s.team}] Nhắc quỹ ${qLabel(q)} (${fk(s.fee)}/người)`,
-      un.length ? `Chưa đóng quỹ (${un.length}): ${un.map((m) => m.name).join(", ")}` : "Quỹ quý này: cả đội đã đóng đủ.",
-      ...(ol.length ? [`Phạt chờ nộp: ${ol.map(([id, a]) => `${nameOf(d, id)} ${fk(a)}`).join(", ")}`] : []),
+      un.length ? `Chưa đóng quỹ (${un.length}):\n${un.map((m) => `- ${m.name}${m.shirt_no != null ? ` · nội dung ${payCode(m.shirt_no, q)}` : ""}`).join("\n")}` : "Quỹ quý này: cả đội đã đóng đủ.",
+      ...(ol.length ? [`Phạt chờ nộp:\n${ol.map(([id, a]) => { const sn = d.members.find((m) => m.id === id)?.shirt_no; return `- ${nameOf(d, id)} ${fk(a)}${sn != null ? ` · nội dung ${payCode(sn, null)}` : ""}`; }).join("\n")}`] : []),
     ].join("\n") + bank + "\nCảm ơn anh em!";
   }
   return (

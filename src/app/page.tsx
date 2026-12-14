@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import FitName from "@/components/FitName";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import BankCard from "@/components/BankCard";
 import BillBtn from "@/components/Bill";
 import { activeMembers, inQ, outQ, paidMap, useFund } from "@/components/Fund";
@@ -9,7 +9,7 @@ import { I, Jersey } from "@/components/icons";
 import { fetchMe, isDemo } from "@/lib/data";
 import { useRefraction } from "@/components/liquid";
 import type { MeSnapshot } from "@/lib/types";
-import { dm, fk, fmt, payCode, qOf, qShift, qShort, sum, today, TOKEN_KEY } from "@/lib/util";
+import { dm, fk, fmt, payCode, PICK_KEY, qOf, qShift, qShort, sum, today, TOKEN_KEY } from "@/lib/util";
 
 /** Bố cục Tổng quan
  *  Phone (1 cột, theo thứ tự cần biết):  Số dư → Khoản của tôi → Chi gần đây → Tiến độ quỹ → Đóng quỹ → Thu chi năm → Tổng kết năm
@@ -19,6 +19,10 @@ export default function Overview() {
   const { pub, q, balance, dueQ } = useFund();
   const [me, setMe] = useState<{ token: string; data: MeSnapshot } | null>(null);
   const [showBank, setShowBank] = useState(false);
+  // Máy chưa mở link riêng: cho chọn tên để QR có mã HNE<số áo> (chỉ dùng dữ liệu công khai)
+  const [pick, setPick] = useState("");
+  useEffect(() => { try { setPick(localStorage.getItem(PICK_KEY) || ""); } catch {} }, []);
+  const choose = (id: string) => { setPick(id); try { if (id) localStorage.setItem(PICK_KEY, id); else localStorage.removeItem(PICK_KEY); } catch {} };
   // Quý đang xem trong khối "Thu quỹ" — chỉ để xem lại, không đổi quý đang thu của cả trang
   const [viewQ, setViewQ] = useState<string | null>(null);
   const balRef = useRef<HTMLSpanElement>(null);
@@ -76,6 +80,30 @@ export default function Overview() {
     myDue = (myPaid || !me.data.member.active ? 0 : Number(s.fee) || 0) + pend;
   }
 
+  // Ai đang chuyển khoản ở khối "Đóng quỹ cho đội": người của link riêng, nếu không thì người tự chọn tên
+  const fee = Number(s.fee) || 0;
+  const picked = !me && pick ? act.find((m) => m.id === pick) ?? null : null;
+  let payAmt: number | undefined;
+  let payContent = `HNE ${qShort(dueQ)}`;
+  let payNote: ReactNode = null;
+  if (me) {
+    const no = me.data.member.no;
+    const base = myPaid || !me.data.member.active ? 0 : fee;
+    const pend = myDue - base;
+    if (myDue) { payAmt = myDue; payContent = payCode(no, base ? dueQ : null) ?? payContent; }
+    else payContent = payCode(no, dueQ) ?? payContent;
+    payNote = myDue
+      ? <>QR đã điền sẵn {fmt(myDue)}{pend > 0 ? ` (gồm ${fmt(pend)} phạt)` : ""} và mã của <b>{me.data.member.name}</b>.</>
+      : <><b>{me.data.member.name}</b> đã đủ quỹ {qShort(dueQ)}, không cần chuyển thêm.</>;
+  } else if (picked) {
+    const done = pm.has(picked.id);
+    payContent = payCode(picked.no, done ? null : dueQ) ?? payContent;
+    if (!done) payAmt = fee;
+    payNote = done
+      ? <><b>{picked.name}</b> đã đóng quỹ {qShort(dueQ)}. Nội dung này chỉ dùng để nộp phạt (nếu có).</>
+      : <>Mã của <b>{picked.name}</b>, đã điền {fmt(fee)} quỹ {qShort(dueQ)}. Phạt (nếu có) xem ở link riêng.</>;
+  }
+
   return (
     <section className="panel on ov">
       {/* Số dư — câu hỏi đầu tiên của mọi người */}
@@ -130,10 +158,18 @@ export default function Overview() {
       <div className="card a-pay">
         <div className="ch"><I n="bank" /><h3>Đóng quỹ cho đội</h3>
           <button className="btn g sm sp" onClick={() => setShowBank((v) => !v)} aria-expanded={showBank}>{showBank ? "Thu gọn" : "Hiện QR"}</button></div>
-        {showBank ? <BankCard s={s} {...(me && myDue ? { amount: myDue, content: payCode(me.data.member.no, myPaid || !me.data.member.active ? null : dueQ) ?? `HNE ${qShort(dueQ)}` } : { content: `HNE ${qShort(dueQ)}` })} /> : (
+        {showBank && !me && (
+          <label className="f whopick">Bạn là ai?
+            <select value={picked ? picked.id : ""} onChange={(e) => choose(e.target.value)}>
+              <option value="">Chọn tên để QR có mã riêng…</option>
+              {[...act].sort((a, b) => (a.no ?? 999) - (b.no ?? 999)).map((m) => <option key={m.id} value={m.id} disabled={m.no == null}>{m.no != null ? `${m.no} · ` : ""}{m.name}</option>)}
+            </select>
+          </label>
+        )}
+        {showBank ? <BankCard s={s} amount={payAmt} content={payContent} /> : (
           <div className="kv"><span>{s.bankName || "Ngân hàng"}</span><b>{s.bankNo || "Chưa cập nhật"}</b></div>
         )}
-        {showBank && s.autoBank && <p className="priv autonote"><span className="live on" aria-hidden="true" /><span>{me && myDue ? <>QR đã điền sẵn số tiền và mã của <b>{me.data.member.name}</b>. Giữ nguyên nội dung để hệ thống tự ghi nhận.</> : <>Muốn được ghi nhận tự động: dùng QR ở trang riêng của bạn (nội dung có dạng <b>HNE&lt;số áo&gt; Q1 27</b>).</>}</span></p>}
+        {showBank && s.autoBank && <p className="priv autonote"><span className="live on" aria-hidden="true" /><span>{payNote ? <>{payNote} Giữ nguyên nội dung để hệ thống tự ghi nhận.</> : <>Chọn tên ở trên để QR có mã <b>HNE&lt;số áo&gt;</b>. Nội dung chung <b>{payContent}</b> không tự ghi nhận được, thủ quỹ phải ghi tay.</>}</span></p>}
         <p className="priv"><I n="user" /><span>{me ? <>Số tiền của riêng bạn và QR điền sẵn ở <Link href={`/me/${me.token}`} style={{ color: "inherit", fontWeight: 600 }}>trang của bạn</Link>.</> : <>Mỗi người có link riêng do thủ quỹ gửi để xem đúng số tiền cần đóng. Xem ở tab <Link href="/cua-toi" style={{ color: "inherit", fontWeight: 600 }}>Của tôi</Link>.</>}</span></p>
       </div>
 
