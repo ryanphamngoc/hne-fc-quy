@@ -399,3 +399,20 @@ details.setup .btn{margin-top:10px}
 .nw{white-space:nowrap}
 .whopick{margin:0 0 12px}
 .whopick select{margin-top:6px}
+
+/* Đầu trang: Est. 2019 nhỏ cạnh tên đội */
+h1 .est{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);vertical-align:.45em;white-space:nowrap}
+.tag{white-space:nowrap}
+@media(max-width:520px){.tag{white-space:nowrap}h1 .est{font-size:10.5px;margin-left:6px}}
+/* Nút cài app ở chân trang */
+.foot .install{margin:16px auto 6px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.installbtn{min-height:46px;padding:0 20px;font-size:15px}
+.installbtn svg{width:18px;height:18px}
+.installhint{font-size:12.5px;color:var(--mute);margin:0}
+.installed{display:inline-flex;align-items:center;gap:6px;color:var(--grass,#2fbf5b);font-weight:600}
+.installed svg{width:16px;height:16px}
+.steps.big{font-size:15px;gap:12px;padding-left:22px;margin:4px 0 6px}
+.kbd{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:rgba(127,127,127,.18);vertical-align:-7px}
+.kbd svg{width:16px;height:16px}
+.steps li{white-space:normal;overflow-wrap:anywhere}
+.sheet .priv{white-space:normal}

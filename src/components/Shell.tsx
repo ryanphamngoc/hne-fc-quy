@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLiquidLight, useRefraction } from "./liquid";
 import Ball from "./Ball";
+import InstallApp from "./InstallApp";
 import { I, IconSprite } from "./icons";
 import { useFund } from "./Fund";
 import { fmt, qLabel, qShift } from "@/lib/util";
@@ -77,8 +78,8 @@ function Header() {
       <div className="wrap">
         <div className="bar1">
           <div>
-            <h1>{s?.team ?? "HNE FC"}</h1>
-            <p className="tag">Hanoi E-commerce Football Club <span className="nw">· Est. 2019</span></p>
+            <h1>{s?.team ?? "HNE FC"}<small className="est">Est. 2019</small></h1>
+            <p className="tag">Hanoi E-Commerce Football Club</p>
           </div>
           <div className="qsw">
             <button onClick={() => setQ(qShift(q, -1))} aria-label="Quý trước"><I n="chev" className="l" /></button>
@@ -141,7 +142,8 @@ export default function Shell({ children }: { children: ReactNode }) {
       <main className="wrap">{children}</main>
       <footer className="foot" aria-label="Chân trang">
         <div className="fb1"><Ball /><b>{pub?.settings.team ?? "HNE FC"}</b></div>
-        <p>Hanoi E-commerce Football Club · Est. 2019</p>
+        <p>Hanoi E-Commerce Football Club · Est. 2019</p>
+        <div className="install"><InstallApp /></div>
         <nav className="fl" aria-label="Liên kết nhanh">
           {NAV.map((it) => <Link key={it.href} href={it.href}>{it.label}</Link>)}
           <Link href="/quan-ly">{signedIn ? "Quản lý" : "Đăng nhập điều hành"}</Link>
