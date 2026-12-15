@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import FitName from "@/components/FitName";
+import CountUp from "@/components/CountUp";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import BankCard from "@/components/BankCard";
 import BillBtn from "@/components/Bill";
@@ -16,7 +17,7 @@ import { dm, fk, fmt, payCode, PICK_KEY, qOf, qShift, qShort, sum, today, TOKEN_
  *  Desktop (2 cột): trái = tiền đi đâu (chi gần đây, thu chi năm, tổng kết); phải = việc cần làm (tiến độ, đóng quỹ)
  */
 export default function Overview() {
-  const { pub, q, balance, dueQ } = useFund();
+  const { pub, q, balance, dueQ, live } = useFund();
   const [me, setMe] = useState<{ token: string; data: MeSnapshot } | null>(null);
   const [showBank, setShowBank] = useState(false);
   // Máy chưa mở link riêng: cho chọn tên để QR có mã HNE<số áo> (chỉ dùng dữ liệu công khai)
@@ -110,8 +111,8 @@ export default function Overview() {
       <div className="score a-hero" ref={heroRef}>
         <div className="bal">
           <span className="lbl">Số dư quỹ hiện tại</span>
-          <span className="num big" ref={balRef}>{fmt(balance)}</span>
-          <span className="balsub">{isDemo ? "Đang chạy dữ liệu mẫu" : "Cập nhật theo sổ của thủ quỹ"}</span>
+          <CountUp className="num big" ref={balRef} value={balance} />
+          <span className="balsub">{isDemo ? "Đang chạy dữ liệu mẫu" : live ? <><i className="livedot" aria-hidden="true" />Cập nhật trực tiếp</> : "Cập nhật theo sổ của thủ quỹ"}</span>
         </div>
         <div className="tiles">
           <a className="tile" href="#tien-do">

@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { fetchPublic, currentEmail } from "@/lib/data";
+import { fetchPublic, currentEmail, subscribeFund } from "@/lib/data";
 import type { PublicSnapshot } from "@/lib/types";
 import { collectQ, qOf, qShort, sum, today } from "@/lib/util";
 
@@ -17,6 +17,8 @@ type Ctx = {
   dueQ: string;
   setDueQ: (q: string) => void;
   reload: () => Promise<void>;
+  /** Đang nhận cập nhật trực tiếp */
+  live: boolean;
   balance: number;
   ledger: LedgerRow[];
   signedIn: boolean;
@@ -38,6 +40,7 @@ export function FundProvider({ children }: { children: ReactNode }) {
   const [dueQ, setDueQ] = useState(() => collectQ(today()));
   const [signedIn, setSignedIn] = useState(false);
   const [t, setT] = useState<Toast>(null);
+  const [live, setLive] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const reload = useCallback(async () => {
@@ -54,7 +57,13 @@ export function FundProvider({ children }: { children: ReactNode }) {
     currentEmail().then((e) => setSignedIn(!!e));
     const onFocus = () => reload();
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    // Điện thoại tắt màn hình thì mất kết nối: mở lại là tải ngay
+    const onVis = () => { if (document.visibilityState === "visible") reload(); };
+    document.addEventListener("visibilitychange", onVis);
+    // Realtime: có người đóng quỹ / thủ quỹ ghi sổ → tải lại (gộp các tín hiệu sát nhau)
+    let deb: ReturnType<typeof setTimeout> | null = null;
+    const off = subscribeFund(() => { if (deb) clearTimeout(deb); deb = setTimeout(() => reload(), 350); }, setLive);
+    return () => { window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onVis); off(); if (deb) clearTimeout(deb); };
   }, [reload]);
 
   const toast = useCallback((msg: string, undo?: () => Promise<void> | void) => {
@@ -76,7 +85,7 @@ export function FundProvider({ children }: { children: ReactNode }) {
     return { ledger, balance: run };
   }, [pub]);
 
-  const value: Ctx = { pub, error, q, setQ, dueQ, setDueQ, reload, balance, ledger, signedIn, setSignedIn, toast };
+  const value: Ctx = { pub, error, q, setQ, dueQ, setDueQ, reload, live, balance, ledger, signedIn, setSignedIn, toast };
   return (
     <FundCtx.Provider value={value}>
       {children}

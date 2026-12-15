@@ -416,3 +416,10 @@ h1 .est{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;lett
 .kbd svg{width:16px;height:16px}
 .steps li{white-space:normal;overflow-wrap:anywhere}
 .sheet .priv{white-space:normal}
+
+/* Realtime: số dư nhảy số + dấu trực tiếp */
+.num.flash{transition:color .4s,text-shadow .4s}
+.num.flash.up{color:#3ddc6f;text-shadow:0 0 24px rgba(61,220,111,.45)}
+.num.flash.down{color:#ff7a6b;text-shadow:0 0 24px rgba(255,122,107,.35)}
+.livedot{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#3ddc6f;vertical-align:1px;animation:livep 1.8s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.livedot{animation:none}}

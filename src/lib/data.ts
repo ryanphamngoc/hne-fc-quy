@@ -17,6 +17,16 @@ function sb() {
   return client;
 }
 
+/** Nghe tín hiệu "sổ quỹ vừa đổi" (Supabase Realtime broadcast, kênh công khai hne-fund). Trả về hàm huỷ. */
+export function subscribeFund(onChange: () => void, onStatus?: (live: boolean) => void): () => void {
+  if (isDemo) return () => {};
+  const ch = sb()
+    .channel("hne-fund")
+    .on("broadcast", { event: "changed" }, () => onChange())
+    .subscribe((st) => onStatus?.(st === "SUBSCRIBED"));
+  return () => { sb().removeChannel(ch); };
+}
+
 /* ------------------------- Bộ nhớ demo ------------------------- */
 let mem: AdminData | null = null;
 let demoAuthed = false;
