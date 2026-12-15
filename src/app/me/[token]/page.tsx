@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import FitName from "@/components/FitName";
+import { Skeleton } from "@/components/Loading";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import BankCard from "@/components/BankCard";
@@ -54,7 +55,7 @@ export default function MyPage() {
 
   const forget = () => { try { localStorage.removeItem(TOKEN_KEY); } catch {} router.push("/cua-toi"); };
 
-  if (me === undefined || !pub) return <section className="panel on"><div className="card"><p className="hint">Đang tải…</p></div></section>;
+  if (me === undefined || !pub) return <Skeleton kind="me" />;
   if (me === null)
     return (
       <section className="panel on">

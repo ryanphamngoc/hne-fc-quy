@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import { useFund } from "@/components/Fund";
 import Sheet from "@/components/Sheet";
 import BillBtn from "@/components/Bill";
+import { Skeleton } from "@/components/Loading";
 import { I, Jersey } from "@/components/icons";
 import { admin, billUrl, removeBills, uploadBill, changePassword, currentEmail, fetchAdmin, isAdmin, isDemo, signIn, signOut } from "@/lib/data";
 import { SIZES, type AdminData, type AdminExpense, type AdminMember, type AdminSettings, type BankTxn } from "@/lib/types";
@@ -32,7 +33,7 @@ export default function AdminPage() {
   }, [setSignedIn]);
   useEffect(() => { check(); }, [check]);
 
-  if (state === "loading") return <section className="panel on"><div className="card"><p className="hint">Đang kiểm tra đăng nhập…</p></div></section>;
+  if (state === "loading") return <Skeleton kind="admin" />;
   if (state === "out") return <Login onDone={check} />;
   if (state === "denied")
     return (
@@ -98,7 +99,7 @@ function Console({ email, onSignOut }: { email: string; onSignOut: () => void })
   }, [refresh, reload, toast]);
 
   if (err) return <section className="panel on"><div className="card"><p className="hint">Lỗi: {err}</p><button className="btn g" onClick={refresh}>Thử lại</button></div></section>;
-  if (!d) return <section className="panel on"><div className="card"><p className="hint">Đang tải…</p></div></section>;
+  if (!d) return <Skeleton kind="admin" />;
 
   const p = { d, q, run };
   const pd = { d, q: dueQ, run };

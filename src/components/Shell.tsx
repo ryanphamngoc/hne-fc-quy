@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { useLiquidLight, useRefraction } from "./liquid";
 import Ball from "./Ball";
 import InstallApp from "./InstallApp";
+import { Splash } from "./Loading";
 import { I, IconSprite } from "./icons";
 import { useFund } from "./Fund";
 import { fmt, qLabel, qShift } from "@/lib/util";
@@ -88,10 +89,14 @@ function Header() {
           </div>
         </div>
         {error && <p className="status" role="status">Không tải được dữ liệu: {error}</p>}
-        {!pub && !error && <p className="status" role="status">Đang tải dữ liệu…</p>}
       </div>
     </header>
   );
+}
+
+function SplashGate() {
+  const { pub, error } = useFund();
+  return <Splash ready={!!pub} error={error} />;
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -140,6 +145,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
       </nav>
       <main className="wrap">{children}</main>
+      <SplashGate />
       <footer className="foot" aria-label="Chân trang">
         <div className="fb1"><Ball /><b>{pub?.settings.team ?? "HNE FC"}</b></div>
         <p>Hanoi E-Commerce Football Club · Est. 2019</p>

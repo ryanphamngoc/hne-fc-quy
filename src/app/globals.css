@@ -423,3 +423,30 @@ h1 .est{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;lett
 .num.flash.down{color:#ff7a6b;text-shadow:0 0 24px rgba(255,122,107,.35)}
 .livedot{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#3ddc6f;vertical-align:1px;animation:livep 1.8s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.livedot{animation:none}}
+
+/* ---------- Màn chờ lần đầu ---------- */
+.splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;
+  background:radial-gradient(120% 80% at 50% 20%,#1d6b3a 0%,#0e3a20 45%,#050d08 100%);transition:opacity .45s ease,visibility .45s;padding-bottom:env(safe-area-inset-bottom)}
+.splash.out{opacity:0;visibility:hidden}
+.sp-stage{position:relative;width:96px;height:120px}
+.sp-ball{position:absolute;left:14px;top:0;width:68px;height:68px;animation:sp-bounce .9s cubic-bezier(.5,0,.5,1) infinite alternate;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.sp-shadow{position:absolute;left:50%;bottom:6px;width:56px;height:10px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(3px);animation:sp-shadow .9s cubic-bezier(.5,0,.5,1) infinite alternate}
+@keyframes sp-bounce{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(44px) rotate(160deg) scale(1.04,.96)}}
+@keyframes sp-shadow{0%{transform:scale(.55);opacity:.35}100%{transform:scale(1);opacity:.75}}
+.sp-name{font-size:30px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:8px}
+.sp-name small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+.sp-msg{font-size:14px;opacity:.75}
+.sp-bar{width:140px;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:6px}
+.sp-bar i{display:block;width:40%;height:100%;border-radius:2px;background:#3ddc6f;animation:sp-bar 1.2s ease-in-out infinite}
+@keyframes sp-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.sp-ball,.sp-shadow,.sp-bar i{animation:none}}
+/* ---------- Khung xương ---------- */
+.sk{display:block;height:14px;border-radius:8px;margin:10px 0;background:linear-gradient(90deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.06) 75%);background-size:300% 100%;animation:sk 1.3s linear infinite}
+:root:not(.dark) .sk{background-color:rgba(0,0,0,.04)}
+@media (prefers-color-scheme:light){.sk{background-image:linear-gradient(90deg,rgba(0,0,0,.05) 25%,rgba(0,0,0,.11) 50%,rgba(0,0,0,.05) 75%)}}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.sk.h48{height:44px;border-radius:12px}.sk.w40{width:40%}.sk.w55{width:55%}.sk.w60{width:60%}.sk.w70{width:70%}.sk.w85{width:85%}.sk.w100{width:100%}
+.sk.tile{flex:1;height:84px;border-radius:18px}.sk.av{width:52px;height:52px;border-radius:14px;flex:none}.sk.chip{width:76px;height:34px;border-radius:17px}
+.sk-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.sk-col{flex:1}
+.sk-hero{min-height:220px}

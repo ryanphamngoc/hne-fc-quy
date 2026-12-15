@@ -2,6 +2,7 @@
 import Link from "next/link";
 import FitName from "@/components/FitName";
 import CountUp from "@/components/CountUp";
+import { Skeleton } from "@/components/Loading";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import BankCard from "@/components/BankCard";
 import BillBtn from "@/components/Bill";
@@ -44,7 +45,7 @@ export default function Overview() {
     while (el.scrollWidth > el.clientWidth + 1 && f > 26) { f -= 2; el.style.fontSize = f + "px"; }
   }, [balance, pub]);
 
-  if (!pub) return <section className="panel on"><div className="card"><p className="hint">Đang tải…</p></div></section>;
+  if (!pub) return <Skeleton />;
   const s = pub.settings;
   const year = q.split("-Q")[0];
   const act = activeMembers(pub);
